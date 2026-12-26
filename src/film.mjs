@@ -31,7 +31,7 @@ export function screening(board,id,lang='en'){
     const left=reset-t;
     const main={...common,ambient,inMode,mode:phase,board,plan:race,rival,rivalName,entry,frame,
       playback:phase==='race',receipt:phase==='finish'?receipt:null,info:phase==='finish'?info:null,left};
-    const broadcast=phase==='home'?null:{entry,eligible:true,mode:phase,frame,receipt:main.receipt,info:main.info,playback:main.playback};
+    const broadcast=phase==='home'?null:{entry,rival,rivalName,eligible:true,mode:phase,frame,receipt:main.receipt,info:main.info,playback:main.playback};
     return {main,spectator:{...common,ambient,inMode,mode:'wall',board,broadcast}};
   };
   async function mix(duration){

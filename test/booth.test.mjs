@@ -183,11 +183,12 @@ test('a refused broadcast channel falls back to the storage signal',()=>{
   try{
     globalThis.window={addEventListener(){}};
     globalThis.BroadcastChannel=class {constructor(){throw new DOMException('unavailable','SecurityError')}};
-    const events=new Map();
+    const events=new Map(),posted=[];
     const g=new Booth(null);
-    const bus=joinWall(g,{setItem:(k,v)=>events.set(k,v)},()=>{});
+    const bus=joinWall(g,{setItem:(k,v)=>{events.set(k,v);posted.push(v)},removeItem:k=>events.delete(k)},()=>{});
     bus.send(123,true);
-    assert.equal(JSON.parse(events.get(PING)).mode,'home');
+    assert.equal(JSON.parse(posted[0]).mode,'home');
+    assert.equal(events.has(PING),false);
     bus.close();
   }finally{
     globalThis.BroadcastChannel=original;
@@ -205,4 +206,33 @@ test('jet starts off screen and follows a constant-speed approach on the scoring
       if(dt>=-.73*l.speed)assert.ok(Math.abs(Math.hypot(x,y)-Math.abs(dt/l.speed))<1e-8);
     }
   }
+});
+
+test('the public margin changes on the same decided pass as the pilot and replay',async()=>{
+  const {leadGap}=await import('../src/race.mjs');
+  const {screening}=await import('../src/film.mjs');
+  const g=new Booth(null);
+  function fly(epoch,negative){
+    g.start(epoch,false,day);
+    const plan=g.state.plan;
+    for(const l of plan.legs)if(!l.trap)g.tap(epoch+l.mid+(negative?(l.i===10?81:0):(l.i===3?-62:0)));
+    return plan;
+  }
+  const first=fly(0,true);g.step(first.duration);
+  const epoch=40000;
+  const second=fly(epoch,false);
+  for(const [dt,expected] of [[-1,-187],[0,90],[150,90]]){
+    const tick=epoch+second.legs[10].mid+dt;
+    const v=g.step(tick);
+    const pub=receive(g.parcel(tick,700),701);
+    assert.equal(leadGap(v.frame,v.rival),expected);
+    assert.equal(leadGap(pub.broadcast.frame,pub.broadcast.rival),expected);
+    assert.equal(pub.broadcast.rivalName,v.rivalName);
+    assert.ok(wallStatus(pub).includes(expected+' vs '+v.rivalName));
+  }
+  g.step(epoch+second.duration);
+  const film=screening(g.state.board,2);
+  const panel=film.view(film.open+second.legs[10].mid).spectator.broadcast;
+  assert.equal(leadGap(panel.frame,panel.rival),90);
+  assert.equal(film.view(film.done).spectator.broadcast.info.overtook,10);
 });

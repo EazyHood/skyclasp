@@ -74,6 +74,11 @@ export function moment(plan,t) {
     points:known?f.points(i,offset):0,
     hidden:l.veil&&!known?ease((dt/l.speed+.43)/.12)*(1-ease((dt/l.speed-.065)/.07)):0};
 }
+// Compare only decided passes, even if one pilot tapped earlier on this leg.
+export function leadGap(frame,rival){
+  if(!rival||frame?.phase!=='run')return null;
+  return frame.score-rival.f.score(frame.i+(frame.known?1:0));
+}
 export function report(plan,leader=null) {
   const {f,legs}=plan;
   const rows=legs.map(l=>({

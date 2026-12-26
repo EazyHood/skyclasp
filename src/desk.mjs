@@ -44,8 +44,14 @@ export async function openDesk({game,ink,arena,world,hud,lang,params}){
       </form>
     </div>
     <p id="note"></p><a class="link" href="">${lang('Reload today’s board','Actualizar el marcador de hoy')} ↻</a>
+    <p><a id="notices" class="link" target="_blank" rel="noopener" href="credits.txt">${lang('Licenses and library source','Licencias y código de las bibliotecas')} ↗</a></p>
   `;
   const $=q=>shell.querySelector(q), note=$('#note');
+  const embedded=document.getElementById('licenses');
+  if(embedded){
+    const blob=new Blob([embedded.textContent],{type:'text/plain;charset=utf-8'});
+    $('#notices').href=URL.createObjectURL(blob);
+  }
   for(const link of shell.querySelectorAll('header a')){
     const u=new URL(location.href);u.search='?lang='+s.lang;link.href=u.href;
   }

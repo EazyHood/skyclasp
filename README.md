@@ -8,11 +8,13 @@ A one-button air race for an esports booth. Read the jet’s speed, tap as the g
 
 ## One run, two screens
 
-A player at the front of a line gets about 30 seconds. Everyone behind them gets a contest to watch. Open **Live board** and put that window on the second monitor connected to the same computer. The score updates throughout each flight. The daily leader becomes the opponent in the next round, even when the Wi-Fi drops.
+A player at the front of a line gets about 30 seconds. Everyone behind them gets a contest to watch. Open **Live board** and put that window on the second monitor connected to the same computer. The score and point difference update as each pass is decided. At the finish, the audience chart highlights the pass that settled the lead. The daily leader becomes the opponent in the next round, even when the Wi-Fi drops.
 
-| On the game screen | On the other monitor |
+| Pilot reviewing the decisive pass | Audience at the finish |
 | --- | --- |
-| ![The gold marker is approaching the scoring ring](story/flight.jpg) | ![Audience board showing the local top scores and the result of a flight](story/audience.jpg) |
+| ![Pilot comparing pass 11](story/result.jpg) | ![Audience board showing the local top scores and the result of a flight](story/audience.jpg) |
+
+![The gold marker is approaching the scoring ring](story/flight.jpg)
 
 1. Click **Start race** or press **Space**. Tap anywhere in the play area or press Space once per pass. The first input counts. The closer to center, the more points.
 2. Nine jets carry a diamond. Three carry an X. Hitting an X costs 450 points. Each of the final four passes takes the jet behind a bank of cloud. The course changes with the local date.
@@ -23,7 +25,7 @@ A player at the front of a line gets about 30 seconds. Everyone behind them gets
 
 In the recorded Edge run, HARRIER trailed FALCON by 263 points going into the last two passes. FALCON had pressed 81 ms late on pass 11. HARRIER hit the center at 0 ms. That earned 1,000 points against 723, for a 14-point lead. Both pilots earned 1,000 on the last pass. The chart also lets you find the biggest loss, 187 points on pass 4, and decide what to change next time.
 
-![The result screen compares FALCON and HARRIER on pass 11](story/result.jpg)
+![The cloud is about to hide the jet. HARRIER trails FALCON by 263.](story/cloud.jpg)
 
 These callsigns identify timed keyboard tests on a local board. The numbers come from actual game runs. No claims about human performance or transfer to another game are implied.
 

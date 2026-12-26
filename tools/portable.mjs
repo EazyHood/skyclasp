@@ -17,7 +17,7 @@ for(const font of ['barlow','grotesk','mono']){
   const f=font+'.woff2';css=css.replace(f,await data(f,'font/woff2'));
 }
 const js=bundle.text.replace(/<\/script/gi,'<\\/script');
-const notices=(await readFile('LICENSE','utf8'))+'\n\n'+(await raw('credits.txt'));
+const notices=await raw('credits.txt');
 const page=(await raw('index.html'))
   .replace('<html lang="en">','<html lang="en" data-portable>')
   .replaceAll('bird.svg',await data('bird.svg','image/svg+xml'))

@@ -28,7 +28,7 @@ The short setup is one computer, a current desktop browser and an optional secon
 
 ## What had to be fixed
 
-An IDE inspection suggested removing a Kotlin annotation. The JVM tests still passed without it. The JavaScript build failed. Keeping both builds in a single check caught that mistake. A later two-window test caught a different problem. A paused flight could look ranked to the audience. Both screens now announce that it is unranked.
+An IDE inspection suggested removing a Kotlin annotation. The JVM tests never compile the browser bridge. The JavaScript build caught the missing opt-in at `@JsExport`. Keeping both builds in a single check caught that mistake. A later two-window test caught a different problem. A paused flight could look ranked to the audience. Both screens now announce that it is unranked. A separate check exercised 3,000 simulated turns. The two-window browser test included a full run with the local server stopped.
 
 The [workflow story](https://github.com/EazyHood/skyclasp/blob/main/AI_SHOWCASE.md) shows the inspection, the compiler diagnostic and the cross-platform checks. The [test guide](https://github.com/EazyHood/skyclasp/blob/main/VERIFY.md) includes the scoring breakdown and a two-screen walkthrough.
 

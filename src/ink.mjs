@@ -1,4 +1,4 @@
-import {bound,ease,swing,pad,verdict,nameFor,rules} from './race.mjs';
+import {bound,ease,swing,pad,verdict,nameFor,rules,leadGap} from './race.mjs';
 import {track,approach} from './sky.mjs';
 const paper='#f3faff', gold='#ffcf35', deep='#071c33', ink='#03152c', ice='#8bdfff', pale='#cce5f6', mint='#55f4d8', red='#ff765d';
 const TAU=Math.PI*2;
@@ -266,9 +266,7 @@ export class Ink{
     if(!view.playback)this.top(view,true);
     else this.key('back',this.en('Back','Volver'),w-(sm?125:106),30,sm?95:67,sm?76:52,'close');
     if(view.rival&&f.i>=0){
-      const step=f.i+(f.known?1:0);
-      const ghost=view.rival.f.score(Math.min(12,step));
-      const gap=f.score-ghost;
+      const gap=leadGap(f,view.rival)??0;
       const x=sm?35:56,y=sm?225:151;
       const text=this.en('vs ','vs ')+view.rivalName;
       const rub=gap>0?'+'+fScore(gap):gap===0?'±0':'−'+fScore(-gap);
@@ -592,24 +590,36 @@ export class Ink{
       this.txt(this.en('The live score will appear here.','Aquí verás el marcador en vivo.'),tx+tw/2,ty+th*.80,sm?23:21,ice,'book','center',tw-51);
     }else{
       const {frame,info,entry,mode,practice,playback}=live;
+      const change=info&&live.eligible&&live.rival?info.overtook:null;
       const title=playback?this.en('REPLAY','REPETICIÓN'):mode==='pause'?this.en('PAUSED','PAUSA'):
         practice?this.en('PRACTICE','PRÁCTICA'):live.eligible===false?this.en('UNRANKED','SIN PUESTO'):
         mode==='finish'?this.en('FINISHED','FINAL'):this.en('ON COURSE','EN VUELO');
       this.circle(tx+34,ty+th*.089,6,mode==='finish'?gold:mint);
       this.txt(title,tx+53,ty+th*.09,sm?20:17,ice,'mono','left',tw*.54,1.3);
       if(frame?.phase==='run')this.txt(pad(frame.i+1)+' / 12',tx+tw-31,ty+th*.09,20,paper,'mono','right');
+      if(change!==null){
+        const ahead=info.rows.at(-1).gap<0;
+        const copy=(ahead?this.en('LED FROM #','LÍDER DESDE #'):this.en('BEHIND FROM #','DETRÁS DESDE #'))+pad(change+1);
+        this.txt(copy,tx+tw-29,ty+th*.09,sm?19:17,ahead?mint:paper,'mono','right',tw*.46);
+      }
       this.txt(entry||this.en('PILOT','PILOTO'),tx+tw*.5,ty+th*.227,Math.min(63,th*.12),paper,'big','center',tw-44);
       this.txt(fScore(frame?.score??info?.score??0),tx+tw*.5,ty+th*.428,Math.min(139,th*.25),gold,'big','center',tw-36);
       if(frame?.phase==='run'&&mode!=='finish'){
-        const ph=approach(frame.p),cy=ty+th*.674;
-        const r=tw*.395*(frame.l.w/frame.l.speed);
+        const gap=live.eligible?leadGap(frame,live.rival):null;
+        const ph=approach(frame.p),cy=ty+th*(gap===null?.674:.64);
+        const radius=Math.min(tw*.395,th*.453);
+        const r=radius*(frame.l.w/frame.l.speed);
+        if(gap!==null){
+          const sign=gap>0?'+':gap<0?'−':'±';
+          this.txt(sign+fScore(Math.abs(gap))+'   vs   '+live.rivalName,tx+tw/2,ty+th*.790,Math.min(25,th*.054),gap<0?'#ffad95':mint,'mono','center',tw-58);
+        }
         this.path([tx+tw*.1,cy,tx+tw*.9,cy],null,'#6890aa',3);
         this.circle(tx+tw*.5,cy,r,'#193857',gold,4);
-        if(!frame.known&&frame.hidden<.75)this.diamond(tx+tw*.5+tw*.395*ph*frame.l.dir,cy,21,frame.l.trap);
+        if(!frame.known&&frame.hidden<.75)this.diamond(tx+tw*.5+radius*ph*frame.l.dir,cy,Math.min(21,th*.05),frame.l.trap);
         const call=frame.known?messages[frame.result][this.es?1:0]:frame.l.veil?this.en('CLOUD RUN','ENTRE NUBES'):this.en('WATCH THE RING','MIRA EL ARO');
         this.txt(call,tx+tw/2,ty+th*.888,Math.min(46,th*.116),paper,'big','center',tw-51);
       }else if(info){
-        this.strip(info,tx+29,ty+th*.57,tw-56,th*.21,info.swingRow.i);
+        this.strip(info,tx+29,ty+th*.57,tw-56,th*.21,change??info.swingRow.i);
         this.txt(info.hits+'/9   '+this.en('caught','aciertos')+'    '+info.avoids+'/3   '+this.en('skipped','evitadas'),tx+tw/2,ty+th*.902,23,ice,'text','center',tw-52);
       }else{
         this.txt(this.en('GET READY','PREPÁRATE'),tx+tw/2,ty+th*.73,52,ice,'big','center',tw-42);

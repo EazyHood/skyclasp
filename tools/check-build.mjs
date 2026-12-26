@@ -17,6 +17,10 @@ const files=(await readdir('docs')).filter(name=>name!=='LEEME.md').sort();
 assert.deepEqual(files,[...names,'sw.js','.nojekyll'].sort());
 const page=await readFile('docs/index.html','utf8');
 const css=await readFile('docs/app.css','utf8');
+const credits=await readFile('docs/credits.txt','utf8');
+const source='https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz';
+assert.ok(page.includes(source)&&credits.includes(source));
+assert.ok(credits.includes(await readFile('LICENSE','utf8')));
 for(const m of (page+css).matchAll(/\b(?:href|src)="([^"]+)"|url\("([^"]+)"\)/g)){
   assert.ok(names.includes(m[1]||m[2]),m[0]);
 }

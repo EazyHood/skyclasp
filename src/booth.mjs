@@ -1,4 +1,4 @@
-import {clock,daily,Wall,course,snapshot,replay,moment,report,nameFor,restoreWall,bound,WALL_KEY} from './race.mjs';
+import {clock,daily,Wall,leadGap,course,snapshot,replay,moment,report,nameFor,restoreWall,bound,WALL_KEY} from './race.mjs';
 
 export const CHANNEL='skyclasp-live-v1', PING='skyclasp:signal:1';
 export const RESET_MS=16900;
@@ -40,7 +40,7 @@ export class Booth {
     this.state.mode=mode;this.state.hot='';this.entered=now;this.state.inMode=0;
   }
   home(now,day=daily()){
-    Object.assign(this.state,{plan:null,rival:null,rivalName:'',review:null,frame:null,receipt:null,info:null,
+    Object.assign(this.state,{plan:null,rival:null,rivalId:null,rivalName:'',review:null,frame:null,receipt:null,info:null,
       entry:'',eligible:false,playback:false,practice:false,board:this.wall.refresh(day),toast:'',broadcast:null});
     this.transition('home',now);
   }
@@ -50,6 +50,7 @@ export class Booth {
     const top=!practice&&v.board.rows[0];
     v.plan=plan;v.practice=practice;v.eligible=!practice;
     v.rival=top?replay(plan,top.tape):null;
+    v.rivalId=v.rival?top.id:null;
     v.rivalName=v.rival?nameFor(top.id,day):'';
     v.entry=practice?'':nameFor(v.board.seq+1,day);
     v.frame=moment(plan,0);
@@ -137,7 +138,7 @@ export class Booth {
     const live=v.plan&&['race','finish','pause'].includes(v.mode);
     return {v:1,sent,day:v.board.day,wall:v.board,temporary:v.temporary,mode:v.mode,
       trace:live?{tape:snapshot(v.plan),practice:v.practice,playback:v.playback,
-        eligible:v.eligible,versus:v.rival?snapshot(v.rival):null,
+        eligible:v.eligible,versus:v.rival?snapshot(v.rival):null,rivalId:v.rivalId,
         id:v.receipt?.id??v.board.seq+1,rank:v.receipt?.rank??null,
         elapsed:clock((v.mode==='pause'?this.freeze:now)-this.epoch)}:null};
   }
@@ -160,8 +161,10 @@ export function receive(packet,when=Date.now()){
   const receipt=Number.isInteger(trace.rank)?{id:trace.id,rank:bound(trace.rank,0,18)}:null;
   const elapsed=clock(trace.elapsed);
   const eligible=!practice&&trace.eligible===true&&(packet.mode!=='finish'||!!receipt);
-  const rival=packet.mode==='finish'&&trace.versus&&!practice?replay(course(packet.day),trace.versus):null;
-  base.broadcast={plan:p,mode:packet.mode,practice,eligible,entry:eligible?nameFor(trace.id,packet.day):'',
+  const rival=trace.versus&&!practice&&Number.isInteger(trace.rivalId)&&trace.rivalId>=1&&trace.rivalId<trace.id?
+    replay(course(packet.day),trace.versus):null;
+  const rivalName=rival?nameFor(trace.rivalId,packet.day):'';
+  base.broadcast={plan:p,mode:packet.mode,rival,rivalName,practice,eligible,entry:eligible?nameFor(trace.id,packet.day):'',
     receipt,playback:trace.playback===true,info:packet.mode==='finish'?report(p,rival):null,
     frame:packet.mode==='finish'?null:moment(p,elapsed),elapsed,stamp:packet.sent};
   return base;
@@ -178,7 +181,9 @@ export function wallStatus(s){
   const phase=b.mode==='pause'?(es?'Pausa':'Paused'):b.playback?(es?'Repetición':'Replay'):
     b.practice?(es?'Práctica':'Practice'):b.eligible===false?(es?'Sin puesto':'Unranked'):
     b.mode==='finish'?(es?'Final':'Finished'):(es?'En vuelo':'On course');
-  return title+' · '+phase+' '+(b.entry?b.entry+' ':'')+(b.frame?.score??b.info?.score??0);
+  const delta=b.eligible?leadGap(b.frame,b.rival):null;
+  const margin=delta===null?'':' · '+(delta>0?'+':'')+delta+' vs '+b.rivalName;
+  return title+' · '+phase+' '+(b.entry?b.entry+' ':'')+(b.frame?.score??b.info?.score??0)+margin;
 }
 
 export function joinWall(booth,store,refresh){
@@ -194,7 +199,10 @@ export function joinWall(booth,store,refresh){
       next=now+(s.mode==='race'?270:1020);lastSigned=key;
       const payload=booth.parcel(now);
       if(bus)bus.postMessage(payload);
-      else try{store?.setItem(PING,JSON.stringify(payload))}catch{}
+      else try{
+        store?.setItem(PING,JSON.stringify(payload));
+        store?.removeItem(PING);
+      }catch{}
     }
   };
   const read=m=>{

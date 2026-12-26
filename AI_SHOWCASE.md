@@ -21,11 +21,20 @@ The useful place to aim AI was the seam between those targets. Instead of writin
 The IDEA formatter processed all three Kotlin files. Running the IDEA inspector with the [Flight profile](.idea/inspectionProfiles/Flight.xml) exposed two different kinds of cleanup.
 
 - **Remove a property.** The `Course` constructor needs its arguments while building the twelve legs. It does not need to keep them as fields. Making them plain parameters resolved the `CanBeParameter` inspection.
-- **Keep an annotation.** In the JVM-oriented module, IDEA considered the file-level opt-in in [Bridge.kt](flight/Bridge.kt) redundant. Removing it passed the JVM checks. The JavaScript build with warnings promoted to errors then stopped at `@JsExport`.
+- **Keep an annotation.** In the JVM-oriented module, IDEA considered the file-level opt-in in [Bridge.kt](flight/Bridge.kt) redundant. The JVM checks still passed after the removal because they compile only `Flight.kt` and `Judge.kt`. The JavaScript compiler also builds the bridge. With warnings promoted to errors it stopped at `@JsExport`.
 
 ```text
 error: warnings found and -Werror specified
 flight\Bridge.kt:5:2: warning: this declaration needs opt-in.
+```
+
+Two excerpts from the inspection XML, with project-relative filenames, show the difference.
+
+```xml
+<!-- flight/Flight.kt, original inspection -->
+<problem_class id="CanBeParameter" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Constructor parameter is never used as a property</problem_class>
+<!-- flight/Bridge.kt, after cleanup -->
+<problem_class id="UnnecessaryOptInAnnotation" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Unnecessary '@OptIn' annotation</problem_class>
 ```
 
 The annotation is back. The exporter needs it. Another inspection flagged symbols called from JavaScript. Checking the actual callers uncovered a separate problem. The briefing had a handwritten penalty even though Kotlin already exposed it. The briefing now [reads the rule from Kotlin](src/race.mjs), with a regression test covering 240 course variations.
