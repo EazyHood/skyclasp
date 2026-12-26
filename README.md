@@ -1,0 +1,61 @@
+# Skyclasp
+
+A one-button air race for an esports booth. Read the jet’s speed, tap as the gold diamond crosses the ring, and let every red X go by. When the clouds roll in, estimate the crossing from the last stretch of visible flight.
+
+[Play in English](https://eazyhood.github.io/skyclasp/) · [Jugar en español](https://eazyhood.github.io/skyclasp/?lang=es) · [Booth download](https://github.com/EazyHood/skyclasp/releases/download/v1.0.0/skyclasp-booth.zip) · [How the scoring engine was built](AI_SHOWCASE.md)
+
+![Kestrel Basin with the jet, the start button and both rules](story/start.jpg)
+
+## One run, two screens
+
+A player at the front of a line gets about 30 seconds. Everyone behind them gets a contest to watch. Open **Live board** and put that window on the second monitor connected to the same computer. The score updates throughout each flight. The daily leader becomes the opponent in the next round, even when the Wi-Fi drops.
+
+| On the game screen | On the other monitor |
+| --- | --- |
+| ![The gold marker is approaching the scoring ring](story/flight.jpg) | ![Audience board showing the local top scores and the result of a flight](story/audience.jpg) |
+
+1. Click **Start race** or press **Space**. Tap anywhere in the play area or press Space once per pass. The first input counts. The closer to center, the more points.
+2. Nine jets carry a diamond. Three carry an X. Hitting an X costs 450 points. Each of the final four passes takes the jet behind a bank of cloud. The course changes with the local date.
+3. Check the point swing after the race. Use **←** and **→** to compare your timing with the previous leader. Choose **Replay** to see the flight with the leader’s taps marked in blue.
+4. **Next pilot** hands off immediately. After 16.9 seconds without interaction on the result screen, the booth returns to the start on its own. Practice, interrupted flights and runs with no presses stay out of the standings.
+
+### A race decided on pass 11
+
+In the recorded Edge run, HARRIER trailed FALCON by 263 points going into the last two passes. FALCON had pressed 81 ms late on pass 11. HARRIER hit the center at 0 ms. That earned 1,000 points against 723, for a 14-point lead. Both pilots earned 1,000 on the last pass. The chart also lets you find the biggest loss, 187 points on pass 4, and decide what to change next time.
+
+![The result screen compares FALCON and HARRIER on pass 11](story/result.jpg)
+
+These callsigns identify timed keyboard tests on a local board. The numbers come from actual game runs. No claims about human performance or transfer to another game are implied.
+
+## Running the booth
+
+The supported setup is a current desktop browser with WebGL 2, one input station and an optional second monitor. No sign-in, database, extension, API key or game account is needed. See [the bilingual operator guide](START-HERE.md) for offline use, controls, recording and recovery.
+
+From this repository, start the checked-in build with Node.js 22 or newer.
+
+```sh
+node tools/serve.mjs
+```
+
+Open [the local game](http://127.0.0.1:5482/skyclasp/). The server only listens on the loopback interface. Running this build requires no network access or npm install. To use the hosted version offline, visit it once and wait for **Ready offline** before disconnecting. The game can run without storage, with a temporary board. The replay desk needs a saved board and browser support for WebCodecs.
+
+In **How to play → Replays**, staff can turn a saved flight into a video from the pilot or audience perspective. Export runs locally and includes the game’s synthesized effects. A separate [operator capture mode](https://eazyhood.github.io/skyclasp/?capture) records the actual game canvases and their audio, never the desktop or microphone.
+
+## Implementation
+
+- [Flight.kt](flight/Flight.kt) defines the course, the timing windows, the first-input rule and scoring. The [export bridge](flight/Bridge.kt) exposes Kotlin to the browser. The same source also runs on the JVM. The project includes IntelliJ IDEA module, inspection and formatting settings.
+- [race.mjs](src/race.mjs) reconstructs each flight from twelve signed millisecond offsets and a day. The best 18 runs are kept locally. Ties go to more perfect hits, then to the earlier entrant. The spectator view in [booth.mjs](src/booth.mjs) receives local events through BroadcastChannel, with a storage fallback. Each window recomputes the score.
+- [kestrel.mjs](src/kestrel.mjs) builds the twin turbines, airfoils and paint seams. [gantry.mjs](src/gantry.mjs) constructs the three-dimensional gate and batches the six masts. [cloud.mjs](src/cloud.mjs) ray-marches a small moving density field. The sizing of the 2D scoring ring and the 3D trajectory share the same calculation.
+- [pacing.mjs](src/pacing.mjs) samples browser timing during the countdown. If callbacks stall or frequent frames run long, the game lowers the 3D resolution before the first pass, leaving text and input timing unchanged. A long interruption during a pass pauses the round and removes it from competition.
+- [film.mjs](src/film.mjs) plays a saved tape back against earlier runs still on the board. [encoder.mjs](src/encoder.mjs) uses a browser encoder only when requested. [worker.js](src/worker.js) caches the release assets under a content-derived version.
+
+## Build and verify
+
+For web changes, run `npm ci`, `npm test` and `npm run build`. This uses the checked-in Kotlin/JS module. The cross-target test skips itself until the JVM fixture file has been generated. To rebuild the engine, point `IDEA_HOME` to IntelliJ IDEA with the bundled Kotlin compiler or set `KOTLIN_HOME` directly. Put JDK 21 on PATH and set JAVA_HOME. The verified tool versions and commands are in [Verification](VERIFY.md).
+
+```sh
+npm ci
+npm run verify
+```
+
+The full command rebuilds Kotlin, generates JVM fixtures, runs the tests, rebuilds the web and single-file editions, then checks the asset manifest. The MIT [license](LICENSE) covers the original project. See [credits and third-party licenses](CREDITS.md) for the tools, generated artwork, open-source libraries, fonts and audio.

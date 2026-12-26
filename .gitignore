@@ -1,0 +1,16 @@
+LEEME.md
+node_modules/
+.build/
+*.log
+*.local.*
+.idea/*
+!.idea/inspectionProfiles/
+!.idea/codeStyles/
+!.idea/modules.xml
+!.idea/vcs.xml
+!.idea/.gitignore
+!.idea/*.iml
+.env*
+.DS_Store
+*.tmp
+!.idea/misc.xml

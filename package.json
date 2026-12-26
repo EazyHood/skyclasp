@@ -1,0 +1,26 @@
+{
+  "name": "skyclasp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One-button alpine air racing for two screens at a live event",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "kotlin": "node tools/kotlin.mjs",
+    "verify": "npm run kotlin && npm test && npm run portable && node tools/check-build.mjs",
+    "portable": "npm run build && node tools/portable.mjs && node tools/check-portable.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/space-grotesk": "6.0.0",
+    "@fontsource/barlow-condensed": "6.0.0",
+    "@fontsource/jetbrains-mono": "6.0.0",
+    "mediabunny": "1.66.8",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

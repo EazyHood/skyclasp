@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.woff2 binary
+docs/app.js linguist-generated
+docs/encoder.js linguist-generated
+docs/credits.txt linguist-generated
+src/engine/* linguist-generated
