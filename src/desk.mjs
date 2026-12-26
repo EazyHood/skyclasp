@@ -64,7 +64,7 @@ export async function openDesk({game,ink,arena,world,hud,lang,params}){
       lang('No ranked flights yet. Finish a race with at least one press, then refresh this tab in the same browser.','Todavía no hay vuelos clasificados. Termina una carrera con al menos una pulsación y actualiza esta pestaña en el mismo navegador.');
     return;
   }
-  note.textContent=lang('Exports use the 18 best timing records saved here today. Replays compare each flight with earlier runs still on the board. Sound effects are included. Nothing is uploaded.','Los vídeos usan los 18 mejores tiempos guardados aquí hoy. Comparan cada vuelo con los anteriores que aún siguen en el marcador. Incluyen sonido y se guardan solo en este equipo.');
+  note.textContent=lang('Exports use the 18 best timing records saved here today. A replay includes the earlier standings saved with that flight. Sound effects are included. Nothing is uploaded.','Los vídeos usan los 18 mejores tiempos guardados aquí hoy. Cada repetición incluye la clasificación guardada con ese vuelo. Incluyen sonido y se guardan solo en este equipo.');
   const take=$('#take'),camera=$('#camera'),size=$('#size'),msg=$('#msg'),halt=$('#halt'),start=$('#encode'),
     cursor=$('#cursor'),timer=$('#timer'),save=$('#save'),picture=$('#picture'),video=$('video'),bar=$('progress');
   const ctx=picture.getContext('2d',{alpha:false});

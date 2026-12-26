@@ -97,7 +97,7 @@ export class Booth {
     v.info=report(v.plan,v.rival);
     v.receipt=this.wall.enter(v.plan,v.eligible);
     v.board=this.wall.data;v.temporary=this.wall.temporary;
-    v.entry=v.receipt?.name||'';
+    v.eligible=!!v.receipt;v.entry=v.receipt?.name||'';
     this.after(now);
   }
   watch(now){
@@ -136,7 +136,7 @@ export class Booth {
   parcel(now,sent=Date.now()){
     const v=this.state;
     const live=v.plan&&['race','finish','pause'].includes(v.mode);
-    return {v:1,sent,day:v.board.day,wall:v.board,temporary:v.temporary,mode:v.mode,
+    return {v:1,sent,day:v.board.day,wall:{day:v.board.day,seq:v.board.seq,rows:v.board.rows},temporary:v.temporary,mode:v.mode,
       trace:live?{tape:snapshot(v.plan),practice:v.practice,playback:v.playback,
         eligible:v.eligible,versus:v.rival?snapshot(v.rival):null,rivalId:v.rivalId,
         id:v.receipt?.id??v.board.seq+1,rank:v.receipt?.rank??null,
@@ -160,7 +160,7 @@ export function receive(packet,when=Date.now()){
   if(!p)return base;
   const receipt=Number.isInteger(trace.rank)?{id:trace.id,rank:bound(trace.rank,0,18)}:null;
   const elapsed=clock(trace.elapsed);
-  const eligible=!practice&&trace.eligible===true&&(packet.mode!=='finish'||!!receipt);
+  const eligible=!practice&&trace.eligible===true&&((packet.mode!=='finish'&&!trace.playback)||!!receipt);
   const rival=trace.versus&&!practice&&Number.isInteger(trace.rivalId)&&trace.rivalId>=1&&trace.rivalId<trace.id?
     replay(course(packet.day),trace.versus):null;
   const rivalName=rival?nameFor(trace.rivalId,packet.day):'';

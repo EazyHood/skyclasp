@@ -236,3 +236,17 @@ test('the public margin changes on the same decided pass as the pilot and replay
   assert.equal(leadGap(panel.frame,panel.rival),90);
   assert.equal(film.view(film.done).spectator.broadcast.info.overtook,10);
 });
+
+test('replaying an idle flight cannot borrow the next player’s callsign',()=>{
+  const g=new Booth(null);
+  g.start(0,false,day);
+  const t=g.state.plan.duration;
+  g.step(t);
+  g.watch(t+1000);
+  const idle=receive(g.parcel(t+2200,123),125);
+  assert.equal(idle.broadcast.playback,true);
+  assert.equal(idle.broadcast.eligible,false);
+  assert.equal(idle.broadcast.entry,'');
+  assert.equal(idle.board.seq,0);
+  assert.ok(!('history' in g.parcel(t+2200).wall));
+});

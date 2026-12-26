@@ -118,19 +118,45 @@ export function restoreWall(raw,day){
   const board=emptyWall(day);
   if(!raw||raw.day!==day||!validSeq(raw.seq)||!Array.isArray(raw.rows))return board;
   const seen=new Set(), plan=course(day);
-  for(const entry of raw.rows.slice(0,LIMIT)){
-    if(!validSeq(entry?.id)||entry.id<1||entry.id>raw.seq||seen.has(entry.id))continue;
-    const p=replay(plan,entry.tape);if(!p)continue;
-    const info=report(p);if(!info.presses)continue;
-    seen.add(entry.id);
-    board.rows.push({id:entry.id,tape:snapshot(p),score:info.score,clean:info.centers});
+  function restore(entries,cap){
+    const restored=[];
+    for(const entry of entries.slice(0,cap)){
+      if(!validSeq(entry?.id)||entry.id<1||entry.id>raw.seq||seen.has(entry.id))continue;
+      const p=replay(plan,entry.tape);if(!p)continue;
+      const info=report(p);if(!info.presses)continue;
+      seen.add(entry.id);
+      restored.push({id:entry.id,tape:snapshot(p),score:info.score,clean:info.centers});
+    }
+    return restored;
   }
+  board.rows=restore(raw.rows,LIMIT);
+  if(board.rows.length===LIMIT&&Array.isArray(raw.history))board.history=restore(raw.history,LIMIT*8);
   board.seq=raw.seq;
   return sortWall(board);
 }
+const order=(a,b)=>b.score-a.score||b.clean-a.clean||a.id-b.id;
 function sortWall(board){
-  board.rows.sort((a,b)=>b.score-a.score||b.clean-a.clean||a.id-b.id);
-  if(board.rows.length>LIMIT)board.rows.length=LIMIT;
+  board.rows.sort(order);
+  const dropped=board.rows.splice(LIMIT);
+  if(!dropped.length&&!board.history)return board;
+  // For every exportable run, preserve the previous eight visible places.
+  // An evicted run can never gain a place in a newer top 18, but its
+  // timing can still be essential to replaying an older lead change.
+  const slots=board.rows.map(({id})=>({
+    id,left:8-board.rows.filter(r=>r.id<id).length
+  })).filter(s=>s.left>0);
+  const prior=[...dropped,...(board.history||[])].sort(order);
+  const history=[];
+  for(const record of prior){
+    if(order(record,board.rows.at(-1))<=0)continue;
+    let needed=false;
+    for(const slot of slots){
+      if(slot.left>0&&record.id<slot.id){slot.left--;needed=true}
+    }
+    if(needed)history.push(record);
+  }
+  if(history.length)board.history=history;
+  else delete board.history;
   return board;
 }
 export class Wall {

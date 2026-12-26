@@ -503,7 +503,7 @@ export class Ink{
         this.box(dx-23,dy-33,dw+43,174,'rgba(1,18,41,.83)',17,15);
         this.txt(rival?this.en('LEAD TRACE','DUELO'):this.en('FLIGHT NOTE','NOTA DE VUELO'),dx+8,dy+1,16,ice,'mono','left',dw-15,1.5);
       }
-      let top=this.en('No rival yet','Todavía sin rival');
+      let top=receipt?.id>1?this.en('Earlier time unavailable','Sin registro anterior'):this.en('No rival yet','Todavía sin rival');
       let sub=this.en('Your run sets a target for the next pilot.','Tu vuelo marca el reto para el siguiente.');
       if(!receipt){
         top=practice?this.en('Clear skies','Cielo despejado'):this.en('No score saved','Sin guardar');

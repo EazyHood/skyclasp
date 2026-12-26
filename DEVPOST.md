@@ -24,7 +24,7 @@ IntelliJ IDEA's bundled Kotlin compiler builds one set of rules for the browser 
 
 The 3D jet, gantry and moving cloud bank are drawn in WebGL. The marker and the jet follow the same path. The sound comes from synthesized air, engine and contact effects. Shape cues and timing feedback also work with sound off.
 
-The short setup is one computer, a current desktop browser and an optional second monitor. The booth ZIP runs on localhost with Node.js. The scoreboard works without venue Wi-Fi. Practice, abandoned flights and interrupted races stay out of the rankings.
+The short setup is one computer, a current desktop browser and an optional second monitor. The booth ZIP runs on localhost with Node.js. The scoreboard works without venue Wi-Fi. Practice, flights with no inputs and interrupted races stay out of the rankings.
 
 ## What had to be fixed
 

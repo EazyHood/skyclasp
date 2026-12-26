@@ -49,7 +49,7 @@ In **How to play → Replays**, staff can turn a saved flight into a video from 
 - [race.mjs](src/race.mjs) reconstructs each flight from twelve signed millisecond offsets and a day. The best 18 runs are kept locally. Ties go to more perfect hits, then to the earlier entrant. The spectator view in [booth.mjs](src/booth.mjs) receives local events through BroadcastChannel, with a storage fallback. Each window recomputes the score.
 - [kestrel.mjs](src/kestrel.mjs) builds the twin turbines, airfoils and paint seams. [gantry.mjs](src/gantry.mjs) constructs the three-dimensional gate and batches the six masts. [cloud.mjs](src/cloud.mjs) ray-marches a small moving density field. The sizing of the 2D scoring ring and the 3D trajectory share the same calculation.
 - [pacing.mjs](src/pacing.mjs) samples browser timing during the countdown. If callbacks stall or frequent frames run long, the game lowers the 3D resolution before the first pass, leaving text and input timing unchanged. A long interruption during a pass pauses the round and removes it from competition.
-- [film.mjs](src/film.mjs) plays a saved tape back against earlier runs still on the board. [encoder.mjs](src/encoder.mjs) uses a browser encoder only when requested. [worker.js](src/worker.js) caches the release assets under a content-derived version.
+- [film.mjs](src/film.mjs) plays a saved tape back against the previous leader. The game keeps only the extra timing records needed to reconstruct the eight visible positions before each of the 18 exportable flights. [encoder.mjs](src/encoder.mjs) uses a browser encoder only when requested. [worker.js](src/worker.js) caches the release assets under a content-derived version.
 
 ## Build and verify
 

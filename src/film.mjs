@@ -10,8 +10,10 @@ export function screening(board,id,lang='en'){
   const {day}=board;
   const race=replay(course(day),entrant.tape);
   if(!race)throw Error('Unrecognized flight data.');
-  // Only retain rivals that actually appear on this device, ahead of this run.
-  const slice=limit=>restoreWall({day,seq:limit,rows:board.rows.filter(e=>e.id<=limit)},day);
+  // The present top 18 is supplemented by earlier timing records that
+  // still explain a saved contest. Never include a future entrant.
+  const participants=[...board.rows,...(board.history||[])];
+  const slice=limit=>restoreWall({day,seq:limit,rows:participants.filter(e=>e.id<=limit)},day);
   const before=slice(id-1),after=slice(id);
   const earned=report(race);
   const rank=after.rows.findIndex(r=>r.id===id)+1;
