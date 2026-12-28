@@ -38,6 +38,11 @@ class Leg(
 
     fun valid(offset: Int) = offset == PASS || offset in -travel..(deadline - center)
 
+    // The duel compares this gate alone. An X skipped by just one pilot
+    // earns that pilot the flag. Two perfect hits are a draw even at
+    // different offsets. No tap order or cumulative score breaks a tie.
+    fun flag(a: Int, l: Int) = points(a).compareTo(points(l))
+
     // 1000 in the 33-ms bullseye. Outside it, fall continuously to 300 at
     // the painted edge of the gate. The final penalty is never erased by timing.
     fun points(offset: Int): Int {

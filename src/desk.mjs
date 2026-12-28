@@ -1,6 +1,6 @@
 import {screening} from './film.mjs';
 import {nameFor} from './race.mjs';
-import {createSky} from './sky.mjs';
+import {display,replaceWorld} from './view.mjs';
 
 // Optional, offline event operator workspace. A snapshot keeps a new score
 // arriving mid-render from changing an existing film. Refresh for new flights.
@@ -53,7 +53,7 @@ export async function openDesk({game,ink,arena,world,hud,lang,params}){
     $('#notices').href=URL.createObjectURL(blob);
   }
   for(const link of shell.querySelectorAll('header a')){
-    const u=new URL(location.href);u.search='?lang='+s.lang;link.href=u.href;
+    const u=new URL(location.href);u.search='?lang='+s.lang+(params.get('quality')==='night'?'&quality=night':'');link.href=u.href;
   }
   $('header img').src=document.querySelector('link[rel="icon"]').href;
   arena.classList.add('desk');arena.append(shell);
@@ -86,9 +86,13 @@ export async function openDesk({game,ink,arena,world,hud,lang,params}){
   function paint(ms){
     const {main,spectator}=film.view(ms);
     if(camera.value==='wall'){
-      const d=Math.max(picture.width/photo.width,picture.height/photo.height);
-      const w=photo.width*d,h=photo.height*d;
-      ctx.drawImage(photo,(picture.width-w)/2,(picture.height-h)/2,w,h);
+      if(photo.naturalWidth>0){
+        const d=Math.max(picture.width/photo.width,picture.height/photo.height);
+        const w=photo.width*d,h=photo.height*d;
+        ctx.drawImage(photo,(picture.width-w)/2,(picture.height-h)/2,w,h);
+      }else{
+        ctx.fillStyle='#102945';ctx.fillRect(0,0,picture.width,picture.height);
+      }
       ink.draw(spectator);
     }else{
       projection.render(main);
@@ -114,19 +118,35 @@ export async function openDesk({game,ink,arena,world,hud,lang,params}){
   busy(true);
   msg.textContent=lang('Setting up…','Preparando…');
   try{
-    [projection]=await Promise.all([createSky(world,'high'),photo.decode()]);
+    [projection]=await Promise.all([display(world,params.get('quality')==='night'?'night':'auto'),photo.decode().catch(()=>{})]);
+    world=projection.canvas;
     prepare(720);refresh();
   }catch(e){
-    msg.textContent=lang('Could not open the renderer. Check WebGL 2 and reload.','No se pudo abrir la vista. Comprueba WebGL 2 y recarga.');
+    msg.textContent=lang('Could not open the renderer. Check canvas support and reload.','No se pudo abrir la vista. Comprueba la compatibilidad con Canvas y recarga.');
     console.error(e);return;
   }
+  let restoring=false;
+  if(!projection.night)world.addEventListener('webglcontextlost',async e=>{
+    e.preventDefault();restoring=true;busy(true);ctl?.abort();
+    const lost=projection;
+    try{
+      lost.dispose();
+      world=replaceWorld(world);
+      projection=await display(world,'night');
+      prepare(720);paint(Number(cursor.value));
+      restoring=false;busy(!!ctl);
+      msg.textContent=lang('Night view ready. Restart any interrupted export.','Vista nocturna lista. Reinicia la exportación interrumpida.');
+    }catch{
+      msg.textContent=lang('Reload the desk to recover.','Recarga el escritorio para recuperar la vista.');
+    }
+  },{once:true});
   busy(false);
   take.onchange=camera.onchange=size.onchange=refresh;
   cursor.oninput=()=>paint(Number(cursor.value));
   halt.onclick=()=>{halt.disabled=true;ctl?.abort()};
   addEventListener('pagehide',e=>{if(!e.persisted){ctl?.abort();clear()}});
   $('form').onsubmit=async e=>{
-    e.preventDefault();if(ctl)return;
+    e.preventDefault();if(ctl||restoring)return;
     clear();busy(true);halt.hidden=false;halt.disabled=false;start.hidden=true;bar.hidden=false;bar.value=0;
     msg.textContent=lang('Preparing sound and picture…','Preparando imagen y sonido…');
     const [height,rate]=size.value.split(':').map(Number);
@@ -152,8 +172,8 @@ export async function openDesk({game,ink,arena,world,hud,lang,params}){
         lang('Could not export. Try 720p in a current desktop browser with WebCodecs.','No se pudo exportar. Prueba a 720p en un navegador de escritorio con WebCodecs.');
       if(!ctl.signal.aborted)console.error(e);
     }finally{
-      ctl=null;busy(false);halt.hidden=bar.hidden=true;start.hidden=false;
-      prepare(720);cursor.value=seek;paint(Number(seek));
+      ctl=null;busy(restoring);halt.hidden=bar.hidden=true;start.hidden=false;
+      cursor.value=seek;if(!restoring){prepare(720);paint(Number(seek))}
     }
   };
 }

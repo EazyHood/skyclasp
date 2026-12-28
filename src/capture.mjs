@@ -1,6 +1,6 @@
 // Opt-in event desk tool. A single, bounded real-time recording of the two
 // canvases, with the game's own stereo mix. Only loaded on ?capture.
-export function setupCapture({world,hud,arena,air,lang,request}){
+export function setupCapture({getWorld,hud,arena,air,lang,request}){
   const box=document.createElement('aside'),button=document.createElement('button'),
         status=document.createElement('span'),save=document.createElement('a');
   box.id='rec';button.type='button';
@@ -76,7 +76,7 @@ export function setupCapture({world,hud,arena,air,lang,request}){
         const ratio=Math.min(canvas.width/hud.width,canvas.height/hud.height);
         const w=hud.width*ratio,h=hud.height*ratio,l=(canvas.width-w)/2,t=(canvas.height-h)/2;
         ctx.fillStyle='#03162e';ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.drawImage(world,l,t,w,h);ctx.drawImage(hud,l,t,w,h);
+        ctx.drawImage(getWorld(),l,t,w,h);ctx.drawImage(hud,l,t,w,h);
         enc.frame(now);
       }catch(e){fail(e)}
     }

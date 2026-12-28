@@ -52,6 +52,15 @@ fun main(args: Array<String>) {
                 }
                 check(heat.press(leg.deadline + 1) == -1)
             }
+            for ((i, leg) in legs.withIndex()) {
+                val a = heat.tape[i]
+                val l = perfect.tape[i]
+                val result = leg.flag(a, l)
+                check(result in -1..0 && result == -leg.flag(l, a))
+                check(leg.flag(a, a) == 0 && leg.flag(-PERFECT, PERFECT) == 0)
+                check(leg.flag(0, PASS) == if (leg.decoy) -1 else 1)
+                check(leg.flag(PASS, leg.window + 1) == if (leg.decoy) 1 else 0)
+            }
             val score = course.runScore(heat.tape)
             check(course.runScore(perfect.tape) == 9000)
             check(course.runScore(spam.tape) == 0)

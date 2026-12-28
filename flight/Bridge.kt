@@ -28,6 +28,7 @@ class Flight(day: Int, practice: Boolean) {
     fun veil(i: Int) = at(i).veil
     fun valid(i: Int, offset: Int) = at(i).valid(offset)
     fun points(i: Int, offset: Int) = at(i).points(offset)
+    fun flag(i: Int, a: Int, l: Int) = at(i).flag(a, l)
     fun press(t: Int) = heat.press(t)
     fun offset(i: Int) = heat.tape[i]
     fun score(through: Int) = course.runScore(heat.tape, through)

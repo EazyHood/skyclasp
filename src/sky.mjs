@@ -82,9 +82,9 @@ function reflections(img){
   probe.colorSpace=T.SRGBColorSpace;probe.needsUpdate=true;
   return probe;
 }
-export async function createSky(canvas,quality='auto'){
+export async function createSky(canvas,quality='auto',context=null){
   const image=await loadImage(document.getElementById('basin').href);
-  const r=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,
+  const r=new T.WebGLRenderer({canvas,context,powerPreference:'high-performance',alpha:false,
     antialias:true,stencil:false,depth:true,preserveDrawingBuffer:false});
   r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.09;
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
@@ -138,7 +138,7 @@ export async function createSky(canvas,quality='auto'){
   function render(view){
     const {ambient,mode,quiet,frame}=view;
     const tm=quiet?0:ambient, ship=plane.root;
-    const home=mode==='home'||mode==='finish'||mode==='help'||mode==='loading';
+    const home=mode==='home'||mode==='finish'||mode==='help'||mode==='pair'||mode==='loading';
     const finish=mode==='finish';
     const race=frame?.phase==='run'&&!home;
     const flying=race&&frame.l;
@@ -199,5 +199,9 @@ export async function createSky(canvas,quality='auto'){
   size(Math.max(1,canvas.clientWidth),Math.max(1,canvas.clientHeight),devicePixelRatio);
   render({ambient:0,mode:'loading',quiet:false});
   await r.compileAsync(scene,camera);
-  return {render,size,stats,tune};
+  function dispose(){
+    r.dispose();
+    if(!r.getContext().isContextLost())r.forceContextLoss();
+  }
+  return {render,size,stats,tune,dispose};
 }

@@ -1,9 +1,11 @@
-import {clock,daily,Wall,leadGap,course,snapshot,replay,moment,report,nameFor,restoreWall,bound,WALL_KEY} from './race.mjs';
+import {clock,daily,Wall,matchesPlace,leadGap,course,snapshot,replay,moment,report,nameFor,restoreWall,bound,WALL_KEY} from './race.mjs';
+
+import {Duel,readPair,pairSeed,EVENT_LAG,READY_MS} from './duel.mjs';
 
 export const CHANNEL='skyclasp-live-v1', PING='skyclasp:signal:1';
 export const RESET_MS=16900;
 const away=30000;
-const gapLimit=310;
+const gapLimit=EVENT_LAG;
 
 // Event timestamps use the same clock as the race on modern browsers.
 // Never move a queued press to the current frame. Old presses from a
@@ -31,7 +33,7 @@ export class Booth {
     this.hall=hall;
     this.wall=new Wall(store);
     this.state={...readSettings(store),mode:hall?'wall':'home',board:this.wall.data,
-      entry:'',temporary:this.wall.temporary,hot:'',eligible:false,
+      duel:null,ready:0,entry:'',temporary:this.wall.temporary,hot:'',eligible:false,
       full:false,offline:false,toast:'',ambient:0,inMode:0,
       quiet:false,playback:false,practice:false,frame:null,broadcast:null};
     this.entered=0;this.lastTap=-1000;this.lastSwitch=0;
@@ -40,7 +42,8 @@ export class Booth {
     this.state.mode=mode;this.state.hot='';this.entered=now;this.state.inMode=0;
   }
   home(now,day=daily()){
-    Object.assign(this.state,{plan:null,rival:null,rivalId:null,rivalName:'',review:null,frame:null,receipt:null,info:null,
+    this.minTap=now;
+    Object.assign(this.state,{duel:null,ready:0,plan:null,rival:null,rivalId:null,rivalName:'',review:null,frame:null,receipt:null,info:null,
       entry:'',eligible:false,playback:false,practice:false,board:this.wall.refresh(day),toast:'',broadcast:null});
     this.transition('home',now);
   }
@@ -56,6 +59,30 @@ export class Booth {
     v.frame=moment(plan,0);
     this.epoch=now;this.lastTap=-1000;this.transition('race',now);
   }
+  pair(now,day=daily()){
+    this.home(now,day);
+    this.transition('pair',now);
+  }
+  ready(seat,now){
+    const v=this.state;
+    if(v.mode!=='pair'||now<this.entered||!Number.isFinite(now))return false;
+    if(now-this.entered>=READY_MS){this.home(now);return false}
+    const bit=seat==='A'?1:seat==='L'?2:0;
+    if(!bit||v.ready&bit)return false;
+    v.ready|=bit;
+    if(v.ready===3){
+      const seed=pairSeed(v.board.day,this.lastSeed);
+      this.lastSeed=seed;
+      v.duel=new Duel(seed);v.plan=v.duel.a;
+      v.frame=v.duel.frame(0);this.epoch=now;this.minTap=now;
+      this.transition('race',now);
+    }
+    return true;
+  }
+  nowPlaying(elapsed){
+    const v=this.state;
+    return v.duel?v.duel.frame(elapsed):moment(v.plan,elapsed);
+  }
   // The last committed frame is the last chance the player could see.
   // The abandonment timeout starts when the interruption is noticed.
   interrupted(now){
@@ -63,24 +90,31 @@ export class Booth {
     if(v.mode!=='race'||v.playback)return false;
     const elapsed=now-this.epoch;
     if(elapsed<v.plan.f.intro||elapsed-v.frame.t<=gapLimit)return false;
+    if(v.duel){
+      v.duel=v.duel.rewind(v.frame);
+      v.plan=v.duel.a;
+    }
     this.pause(now,this.epoch+v.frame.t);
     return true;
   }
   pause(now,frozenAt=now){
     if(this.state.mode!=='race')return;
     if(this.state.playback){this.after(now);return}
+    if(this.state.duel&&clock(frozenAt-this.epoch)>=this.state.plan.duration){this.finish(now);return}
     this.state.eligible=false;this.state.entry='';this.stopped=now;this.freeze=frozenAt;
-    this.state.frame=moment(this.state.plan,clock(this.freeze-this.epoch));
+    this.state.frame=this.nowPlaying(clock(this.freeze-this.epoch));
     this.transition('pause',now);
   }
   resume(now){
     if(this.state.mode!=='pause')return;
     if(now-this.stopped>=away){this.home(now);return}
-    this.epoch+=now-this.freeze;this.transition('race',now);
+    this.minTap=now;this.epoch+=now-this.freeze;this.transition('race',now);
   }
-  tap(now){
+  tap(now,seat=null){
     const v=this.state;
-    if(v.mode!=='race'||v.playback||now<this.epoch||now-this.lastTap<60)return -1;
+    if(v.mode!=='race'||v.playback||!Number.isFinite(now)||now<this.epoch||now<this.minTap)return -1;
+    if(v.duel)return v.duel.press(seat,clock(now-this.epoch));
+    if(now-this.lastTap<60)return -1;
     const ms=clock(now-this.epoch);
     const i=v.plan.f.press(ms);
     if(i>=0)this.lastTap=now;
@@ -94,6 +128,7 @@ export class Booth {
   finish(now){
     const v=this.state;
     if(v.playback){this.after(now);return}
+    if(v.duel){v.info=v.duel.result();this.after(now);return}
     v.info=report(v.plan,v.rival);
     v.receipt=this.wall.enter(v.plan,v.eligible);
     v.board=this.wall.data;v.temporary=this.wall.temporary;
@@ -102,7 +137,7 @@ export class Booth {
   }
   watch(now){
     const v=this.state;
-    if(v.mode!=='finish')return;
+    if(v.mode!=='finish'||v.duel)return;
     v.playback=true;
     this.epoch=now;
     v.frame=moment(v.plan,0);
@@ -111,7 +146,7 @@ export class Booth {
   review(now,delta){
     const v=this.state;
     if(v.mode!=='finish')return;
-    v.review=((v.review??v.info.swingRow.i)+delta+12)%12;
+    v.review=((v.review??(v.duel?v.info.focus:v.info.swingRow.i))+delta+12)%12;
     this.timeout=now+RESET_MS;
   }
   step(now){
@@ -120,12 +155,14 @@ export class Booth {
     v.ambient=now;
     if(v.mode==='race'){
       const elapsed=clock(now-this.epoch);
-      v.frame=moment(v.plan,elapsed);
+      v.frame=this.nowPlaying(elapsed);
       if(v.frame.phase==='finish')this.finish(now);
     } else if(v.mode==='finish'){
       v.left=Math.max(0,this.timeout-now);
       if(v.left===0)this.home(now);
     } else if(v.mode==='pause'&&now-this.stopped>=away){
+      this.home(now);
+    } else if(v.mode==='pair'&&now-this.entered>=READY_MS){
       this.home(now);
     } else if(v.mode==='help'&&now-this.entered>47000){
       this.home(now);
@@ -137,10 +174,11 @@ export class Booth {
     const v=this.state;
     const live=v.plan&&['race','finish','pause'].includes(v.mode);
     return {v:1,sent,day:v.board.day,wall:{day:v.board.day,seq:v.board.seq,rows:v.board.rows},temporary:v.temporary,mode:v.mode,
-      trace:live?{tape:snapshot(v.plan),practice:v.practice,playback:v.playback,
+      pair:live&&v.duel?v.duel.packet(v.mode,v.frame,v.review):null,
+      trace:live&&!v.duel?{tape:snapshot(v.plan),practice:v.practice,playback:v.playback,
         eligible:v.eligible,versus:v.rival?snapshot(v.rival):null,rivalId:v.rivalId,
         id:v.receipt?.id??v.board.seq+1,rank:v.receipt?.rank??null,
-        elapsed:clock((v.mode==='pause'?this.freeze:now)-this.epoch)}:null};
+        elapsed:v.mode==='finish'?v.plan.duration:clock((v.mode==='pause'?this.freeze:now)-this.epoch)}:null};
   }
 }
 
@@ -152,15 +190,26 @@ export function receive(packet,when=Date.now()){
   if(!recordValid(packet,when))return null;
   const board=restoreWall(packet.wall,packet.day);
   const base={board,temporary:packet.temporary===true,broadcast:null,received:when};
+  if(packet.pair){
+    if(!packet.trace)base.broadcast=readPair(packet.pair,packet.mode,packet.sent);
+    return base;
+  }
   const trace=packet.trace;
   if(!trace||!['race','finish','pause'].includes(packet.mode))return base;
   if(!Number.isInteger(trace.id)||trace.id<=0||trace.id>1e8||!Number.isFinite(trace.elapsed))return base;
   const practice=trace.practice===true;
   const p=replay(course(packet.day,practice),trace.tape);
   if(!p)return base;
-  const receipt=Number.isInteger(trace.rank)?{id:trace.id,rank:bound(trace.rank,0,18)}:null;
+  const done=packet.mode==='finish',watching=trace.playback===true;
+  if(!Number.isInteger(trace.elapsed)||trace.elapsed<0||done&&trace.elapsed<p.duration)return base;
+  const receipt=trace.rank==null?null:{id:trace.id,rank:trace.rank};
+  const eligible=trace.eligible===true;
+  if(receipt){
+    if(!eligible||practice||(!done&&!watching)||!matchesPlace(board,p,trace.id,trace.rank))return base;
+  }else if(eligible&&(practice||done||watching||packet.mode!=='race'||trace.id!==board.seq+1)){
+    return base;
+  }
   const elapsed=clock(trace.elapsed);
-  const eligible=!practice&&trace.eligible===true&&((packet.mode!=='finish'&&!trace.playback)||!!receipt);
   const rival=trace.versus&&!practice&&Number.isInteger(trace.rivalId)&&trace.rivalId>=1&&trace.rivalId<trace.id?
     replay(course(packet.day),trace.versus):null;
   const rivalName=rival?nameFor(trace.rivalId,packet.day):'';
@@ -178,6 +227,13 @@ export function wallStatus(s){
   const count=s.board.seq;
   const title='Skyclasp. '+count+(es?(count===1?' vuelo':' vuelos'):(count===1?' run':' runs'))+(lead?' · '+lead:'');
   if(!b)return title;
+  if(b.duel){
+    const r=b.info||b.frame.tally;
+    const label=b.mode==='pause'?(es?'Pausa':'Paused'):b.info?(es?'Final':'Finished'):(es?'Duelo':'Duel');
+    const result=b.info?(r.winner===null?(es?'Sin duelo':'No contest'):r.winner===0?(es?'Empate':'Draw'):(es?'Gana ':'Winner ')+(r.winner===1?'A':'L')):'';
+    const selected=b.info?(es?'Cruce ':'Pass ')+((b.review??r.focus)+1):'';
+    return [label,'A '+r.left,'L '+r.right,result,selected].filter(Boolean).join(' · ');
+  }
   const phase=b.mode==='pause'?(es?'Pausa':'Paused'):b.playback?(es?'Repetición':'Replay'):
     b.practice?(es?'Práctica':'Practice'):b.eligible===false?(es?'Sin puesto':'Unranked'):
     b.mode==='finish'?(es?'Final':'Finished'):(es?'En vuelo':'On course');
@@ -194,7 +250,7 @@ export function joinWall(booth,store,refresh){
   s.connected=false;
   const send=(now,force=false)=>{
     if(booth.hall)return;
-    const key=[s.mode,s.frame?.i,s.frame?.known,s.frame?.score,s.entry,s.board.seq,s.board.day].join('|');
+    const key=[s.mode,s.frame?.i,s.frame?.known,s.frame?.score,s.frame?.tally?.right,s.review,s.entry,s.board.seq,s.board.day].join('|');
     if(force||now>=next||lastSigned!==key){
       next=now+(s.mode==='race'?270:1020);lastSigned=key;
       const payload=booth.parcel(now);
@@ -252,7 +308,7 @@ export function joinWall(booth,store,refresh){
         if(!s.temporary||s.board.day!==daily())s.board=booth.wall.refresh();
         lastSync=now;
       }
-    }else if(live?.mode==='race'){
+    }else if(live?.mode==='race'&&!live.duel){
       live.frame=moment(live.plan,clock(live.elapsed+bound(tm-live.stamp,0,550)));
     }
   };

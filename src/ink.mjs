@@ -1,10 +1,13 @@
 import {bound,ease,swing,pad,verdict,nameFor,rules,leadGap} from './race.mjs';
+import {invite,pair,playPair,resultPair,wallPair} from './split.mjs';
 import {track,approach} from './sky.mjs';
 const paper='#f3faff', gold='#ffcf35', deep='#071c33', ink='#03152c', ice='#8bdfff', pale='#cce5f6', mint='#55f4d8', red='#ff765d';
 const TAU=Math.PI*2;
 const nibs={
   play:'M5 2 L21 12 5 22 Z',
   speaker:'M2 9H6L11.5 4V20L6 15H2Z M15 8Q19 12 15 16 M18 5Q25 12 18 19',
+  moon:'M21 15A9.5 9.5 0 0 1 9 3A9.5 9.5 0 1 0 21 15Z M17 4V10 M14 7H20',
+  sun:'M17 12A5 5 0 1 1 7 12A5 5 0 0 1 17 12Z M12 1V4 M12 20V23 M1 12H4 M20 12H23 M4 4L6 6 M18 18L20 20 M4 20L6 18 M18 6L20 4',
   silent:'M2 9H6L11.5 4V20L6 15H2Z M16 9L22 15 M16 15L22 9',
   pause:'M8 5V19 M16 5V19',
   screen:'M3 9V4H9 M15 4H21V9 M21 15V20H15 M9 20H3V15',
@@ -50,6 +53,7 @@ export class Ink{
   }
   txt(str,x,y,size,color=paper,style='text',align='left',max=Infinity,tracking=0){
     const c=this.c;
+    if(this.enlarge)size=Math.max(size,this.enlarge);
     c.font=style==='big'?'900 '+size+'px Race':style==='mono'?'600 '+size+'px Code':(style==='book'?500:700)+' '+size+'px Signal';
     c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';
     if(tracking)c.letterSpacing=tracking+'px';
@@ -132,7 +136,7 @@ export class Ink{
   }
   top(view,race=false){
     const es=this.es,small=this.portrait;
-    const y=small?28:32,h=small?74:54;
+    const y=small?28:32,h=small?74:this.scale<.58?69:54;
     let x=this.w-(small?28:44);
     const item=(id,label,icon,copy='',wid=h*1.22)=>{
       x-=wid;this.key(id,label,x,y,wid,h,icon,copy);x-=9;
@@ -142,7 +146,8 @@ export class Ink{
     item('audio',view.muted?this.en('Enable sound','Activar audio'):this.en('Mute sound','Silenciar'),view.muted?'silent':'speaker');
     if(!race){
       item('lang',es?'English':'Español',null,es?'EN':'ES');
-      item('wall',this.en('Open spectator wall','Abrir marcador de público'),'board',small?'':this.en('Live board','Marcador'),small?h*1.2:173);
+      if(view.canCycle)item('light',view.night?this.en('Day circuit (N)','Circuito diurno (N)'):this.en('Night circuit · no WebGL (N)','Circuito nocturno sin WebGL (N)'),view.night?'sun':'moon');
+      item('wall',this.en('Open spectator wall','Abrir marcador de público'),'board',small?'':this.en('Live board','Marcador'),small?h*1.2:this.scale<.57?217:173);
       if(view.connected)this.circle(x+20,y+9,6,mint,ink,2);
     }
   }
@@ -195,9 +200,9 @@ export class Ink{
     if(small){this.brand(33,36,.78)}
     else {
       this.brand(47,36,.68);
-      this.txt('KESTREL BASIN',117,57,17,paper,'mono','left',206,2);
-      this.box(303,46,1.4,21,'rgba(193,228,246,.5)');
-      this.txt(stamp(b.day,view.lang),329,57,16,pale,'mono');
+      this.txt('KESTREL BASIN',117,57,17,paper,'mono','left',212,1.4);
+      this.box(342,46,1.4,21,'rgba(193,228,246,.5)');
+      this.txt(stamp(b.day,view.lang),366,57,16,pale,'mono');
     }
     this.top(view);
     let a=small?h*.502:h*.287;
@@ -212,15 +217,17 @@ export class Ink{
     c.restore();
     const row=small?57:42*k;
     const first=small?ty-30*k:ty;
-    const fs=small?32:22*k;
+    const fs=small?32:Math.max(25,22*k);
     this.diamond(x+fs*.56,first,fs*.65,false,'#071932');
     this.txt(this.en('Tap as the diamond crosses the ring.','Pulsa cuando el rombo cruce el aro.'),x+fs*1.82,first,fs,paper,'text','left',wide-fs*1.94);
     this.diamond(x+fs*.56,first+row,fs*.64,true);
     this.txt(this.en('Let the decoys pass.','Deja pasar las equis.'),x+fs*1.82,first+row,fs,paper,'text','left',wide-fs*1.93);
     const playY=small?first+row+49:first+row+56*k;
     const bh=small?108:92*k;
-    this.cta('race',this.en('START RACE','COMPETIR'),x,playY,wide,bh,!small);
-    const sh=small?75:59*k;
+    const split=wide*.647;
+    this.cta('race','SOLO',x,playY,split,bh,!small&&this.scale>.61);
+    invite(this,x+split+9,playY,wide-split-9,bh);
+    const sh=small?75:Math.max(66,59*k);
     this.mini('practice',this.en('Practice','Practicar'),'clock',x+4,playY+bh+17,wide*.47,sh);
     this.mini('help',this.en('How to play','Cómo jugar'),'help',x+wide*.50,playY+bh+17,wide*.5,sh);
     const boardX=small?x:w-427, boardY=small?h-97:h-99;
@@ -526,9 +533,12 @@ export class Ink{
     this.box(x,y,a,b,'#071d36',0,39);
     this.box(x,y,a,5,gold);
     this.txt(pause?this.en('PAUSED','EN PAUSA'):this.en('FLIGHT SCHOOL','ESCUELA DE VUELO'),x+40,y+75,s?61:69,gold,'big','left',a-(pause?128:s?232:351));
-    this.key(pause?'resume':'back',this.en('Close','Cerrar'),x+a-93,y+32,68,62,'close');
+    this.key(pause?'unpause':'back',this.en('Close','Cerrar'),x+a-93,y+32,68,62,'close');
     if(!pause)this.key('desk',this.en('Save replays','Guardar vídeos'),x+a-(s?184:292),y+32,s?79:190,62,'download',s?'':this.en('Replays','Vídeos'));
-    const rows=pause?[
+    const rows=pause&&view.duel?[
+      [this.en('Both pilots are on hold.','Ambos pilotos en pausa.'),this.en('A on the left, L on the right. Your flags are safe.','A a la izquierda y L a la derecha. Conservan sus banderas.')],
+      [this.en('Leaving the booth?','¿Se van del puesto?'),this.en('A reset clears both sides. Duels never change the daily board.','Reiniciar borra el duelo. Ningún duelo cambia la clasificación diaria.')]
+    ]:pause?[
       [this.en('Your turn is on hold.','Tu turno está en pausa.'),this.en('A paused race finishes off the leaderboard.','Una carrera pausada queda fuera de la clasificación.')],
       [this.en('Need a new pilot?','¿Cambia el piloto?'),this.en('Return to the start to reset the booth.','Vuelve al inicio para reiniciar el puesto.')]
     ]:[
@@ -629,12 +639,15 @@ export class Ink{
   }
   draw(view){
     this.view=view;this.es=view.lang==='es';this.buttons=[];
+    const duel=view.duel||view.broadcast?.duel||view.mode==='pair';
+    this.enlarge=duel||view.mode==='home'?Math.min(27,10.5/this.scale):0;
     this.c.clearRect(0,0,this.w+1,this.h+1);
     switch(view.mode){
       case 'home':this.home(view);break;
-      case 'wall':this.wall(view);break;
-      case 'finish':this.result(view);break;
-      case 'race':this.race(view);break;
+      case 'pair':pair(this,view);break;
+      case 'wall':if(view.broadcast?.duel)wallPair(this,view.broadcast);else this.wall(view);break;
+      case 'finish':if(view.duel)resultPair(this,view);else this.result(view);break;
+      case 'race':if(view.duel)playPair(this,view);else this.race(view);break;
       case 'pause':
       case 'help':this.curtain(view);break;
     }

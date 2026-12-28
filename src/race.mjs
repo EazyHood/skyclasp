@@ -135,6 +135,22 @@ export function restoreWall(raw,day){
   return sortWall(board);
 }
 const order=(a,b)=>b.score-a.score||b.clean-a.clean||a.id-b.id;
+// Compare a claimed finish against the verified rows. Rank 0 means
+// the new score fell below all 18 retained places. Its tape must be
+// plausible for that position even though it is no longer on the board.
+export function matchesPlace(board,plan,id,rank){
+  if(!Number.isInteger(rank)||rank<0||rank>LIMIT||id!==board.seq)return false;
+  const record=report(plan);
+  if(!record.presses||board.rows.length!==Math.min(board.seq,LIMIT))return false;
+  const tape=snapshot(plan);
+  if(rank>0){
+    const row=board.rows[rank-1];
+    return row?.id===id&&row.tape.every((x,i)=>tape[i]===x);
+  }
+  return board.rows.length===LIMIT&&!board.rows.some(x=>x.id===id)&&
+    order({id,score:record.score,clean:record.centers},board.rows.at(-1))>0;
+}
+
 function sortWall(board){
   board.rows.sort(order);
   const dropped=board.rows.splice(LIMIT);

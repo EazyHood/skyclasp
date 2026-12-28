@@ -4,7 +4,9 @@ Skyclasp is an original game by EazyHood, developed with OpenAI Codex. The proje
 
 ## What is on screen
 
-The aircraft, engine internals, markings, ring, masts, animated approach, trail, scoring display and audience graphics are built in code for this game. OpenAI image generation provided the alpine sky and mountain backdrop in `assets/kestrel-basin.png`. The renderer samples this still for reflections. The cloud that occludes a pass is a separate volume rendered in a shader. The in-game sounds come from generated noise, oscillators and filters synchronized to flight events. There is no recorded song, sampled sound pack or third-party game footage.
+In the original daylight view the aircraft, engine internals, markings, ring, masts, animated approach, trail, scoring display and audience graphics are built in code for this game. OpenAI image generation provided the alpine sky and mountain backdrop in `assets/kestrel-basin.png`. The renderer samples this still for reflections. The cloud that occludes a pass is a separate volume rendered in a shader. The in-game sounds come from generated noise, oscillators and filters synchronized to flight events. There is no recorded song, sampled sound pack or third-party game footage.
+
+The 1.1 night circuit uses a custom depth buffer to project the same K-09 geometry. Its skyline, gate and mist are drawn entirely in code. The duel and night renderer were also developed and tested with OpenAI Codex. The new screenshots are generated from controlled game sessions in Chromium.
 
 The public screenshots and demonstration use the working browser game and timed keyboard tests. Callsigns are assigned by the program. They do not represent named people. Every replay comes from game inputs.
 
