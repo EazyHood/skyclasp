@@ -186,7 +186,7 @@ export async function createSky(canvas,quality='auto',context=null){
       key.position.set(ship.position.x+6.2,ship.position.y+8.6,ship.position.z+3.4);
     }
     motefield.position.set(Math.sin(tm*.00043)*1.9,Math.cos(tm*.00019)*.67,0);
-    arrange(tm,V,z,aspect,landscale);
+    arrange(tm,V,z,aspect,landscale,home);
     cloud(flying?frame:null,tm,aspect,mode==='loading');
     r.render(scene,camera);
   }

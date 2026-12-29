@@ -150,21 +150,27 @@ function markings(a,m){
     ctx.fillStyle='#fd6507';ctx.fillRect(331,92,51,138);
   });
   const livery=m.mat('Tail number',0xffffff,.13,.5,1,{map:flag,alphaTest:.32,alphaToCoverage:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-  for(const s of [1,-1]){
-    const g=new T.PlaneGeometry(.686,.348,16,6);
-    const pos=g.getAttribute('position');
-    for(let i=0;i<pos.count;i++){
-      const z=2.188-pos.getY(i),x=pos.getX(i)-.745;
-      const k=(z-1.984)/.406;
-      const chord=(.157-.283*k-x)/(2.053-.271*k);
-      const t=.133-.018*k;
-      const y=.161+.056*k+.48*chord*(1-chord)*t+
-        5*t*(.2969*Math.sqrt(chord)-.126*chord-.3516*chord**2+.2843*chord**3-.1036*chord**4);
-      pos.setXYZ(i,x,y+.004,z*s);
-    }
-    g.computeVertexNormals();a.add(g,livery);
-  }
+  for(const s of [1,-1])a.add(wingNumber(s),livery);
 }
+
+// The wing on the opposite side needs a half-turn around its own decal
+// center. Reflecting Z alone also reflects the lettering and the normals.
+export function wingNumber(s){
+  const g=new T.PlaneGeometry(.686,.348,16,6);
+  const pos=g.getAttribute('position');
+  for(let i=0;i<pos.count;i++){
+    const z=2.188-pos.getY(i),x=s*pos.getX(i)-.745;
+    const k=(z-1.984)/.406;
+    const chord=(.157-.283*k-x)/(2.053-.271*k);
+    const t=.133-.018*k;
+    const y=.161+.056*k+.48*chord*(1-chord)*t+
+      5*t*(.2969*Math.sqrt(chord)-.126*chord-.3516*chord**2+.2843*chord**3-.1036*chord**4);
+    pos.setXYZ(i,x,y+.004,z*s);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 export function kestrel(m) {
   const root=group('K-09 Kestrel'),a=new Assembly(), rotors=[], glow=[];
   hull(a,m);

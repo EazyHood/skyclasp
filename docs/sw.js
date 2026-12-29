@@ -1,5 +1,5 @@
 const cachePrefix='skyclasp-v1-'+new URL(self.registration.scope).pathname+'-';
-const id=cachePrefix+'8a810d58ec11b0';
+const id=cachePrefix+'c656d7437915de';
 const names=["index.html","app.css","bird.svg","basin.png","barlow.woff2","grotesk.woff2","mono.woff2","app.js","encoder.js","credits.txt"];
 const urls=names.map(s=>new URL(s,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{

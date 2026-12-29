@@ -1,6 +1,6 @@
 # Checking Skyclasp
 
-## Version 1.2 in one window
+## Version 1.2.1 in one window
 
 Open the extracted `skyclasp.html` in a desktop browser. A checkout also includes the static site and [local server](START-HERE.md). Use **N** to try the night circuit without WebGL if the day view is active.
 
@@ -30,15 +30,19 @@ In pass 7, A presses on the X and gives L the flag. On pass 12, both hit a diamo
 node --test --test-name-pattern="recorded 5" test/finish.test.mjs
 ```
 
-### Desktop checks on version 1.2
+### K-09 markings and the approach camera in 1.2.1
 
-The offline build has SHA-256 `49b1d40a19dced6cfd884549933d61b6af3731b3e90eea815a0f42bc55fe8a0e`. These checks used a desktop browser in a clean test profile.
+The wing numbers use the same stencil. Inspect the aircraft from each wingtip. The stripes should stay on the same side of the upright digits on both wings. The tests inspect the two decal meshes, their normals and texture coordinates. They also check the airship on the start screen and its return to the original flight line after a camera change. Neither adjustment changes the race rules.
+
+### Desktop checks on version 1.2.1
+
+The offline build has SHA-256 `6c5e322d66615567fca1d2da432b8c20d26c0463fe9248311723420b846414b5`. These checks used a desktop browser in a clean test profile.
 
 - In Chrome 159, a web session cached ten resources, stopped the local server and switched the browser offline. The service worker handled the reload. A full duel, both pins, an untouched key on a decoy, idle reset and a fresh pair were checked in that session.
 - A separate 390 × 844 portrait run used touch emulation in Spanish with reduced motion. Replay opened still at center. At 1863 × 810 the left and right labels were checked at −687 ms on pass 12 and −866 ms on pass 5. The pointer stayed on the jet. A keyboard event with printed L at physical P selected L.
-- The same 5–4 input sequence was checked at 1424 × 801 with the daylight renderer in Chrome using software WebGL 2. The browser reported unavailable parallel shader compilation and GPU readback stalls during capture. This checks the visible result and handoff. Measure accelerated frame timing on the actual station.
+- The same 5–4 input sequence passed 58 checks at 1424 × 801 in Chrome with the daylight circuit and the light preset. The active WebGL 2 drawing buffer was 1313 × 738. The session logged no warnings or errors. This checks the visible result and the handoff. Measure frame timing on the actual station.
 - A separate review of 1,426 combinations of viewport, language and game state checked for text that did not fit, overlapping controls and undersized touch targets.
-- In a separate 1280 × 720 run with WebGL disabled and no clock substitution, the round lasted 29.55 seconds. The in-game meter observed 1,640 draw intervals. Median 16.6 ms, p95 17.7 ms, p99 18.0 ms. No interval over 100 ms. The sampled peak of private memory for the isolated Chrome process tree was 269.43 MiB.
+- In a separate 1280 × 720 run with WebGL disabled and no clock substitution, the round lasted 29.67 seconds. The in-game meter observed 1,639 draw intervals. Median 16.6 ms, p95 18.0 ms, p99 18.6 ms. No interval over 100 ms. The sampled peak of private memory for the isolated Chrome process tree was 270.63 MiB.
 
 These are local measurements and controlled inputs. The draw meter cannot measure physical display refresh or key latency. Check the actual keyboard or touchscreen and displays before opening a booth.
 
@@ -64,7 +68,7 @@ Use a recent desktop browser with WebGL 2. Open the [flight deck](https://eazyho
 
 ## Reproduce the engine checks
 
-The full suite runs 64 automated tests. The original build used Node.js 24.16.0, npm 11.13.0, Microsoft OpenJDK 21.0.11, IntelliJ IDEA 2026.3.2 (IU-263.9005.84) and the bundled Kotlin 2.4.10 compiler on Windows. The project asks for no IDE login or cloud service at runtime. For a development rebuild, install the matching compiler and JDK. Set `JAVA_HOME`, put its `bin` directory on PATH, and set either `KOTLIN_HOME` to the compiler directory containing `bin` and `lib/kotlin-stdlib-js.klib` or `IDEA_HOME` to the IDE installation. Start in the repository root.
+The full suite runs 66 automated tests. The original build used Node.js 24.16.0, npm 11.13.0, Microsoft OpenJDK 21.0.11, IntelliJ IDEA 2026.3.2 (IU-263.9005.84) and the bundled Kotlin 2.4.10 compiler on Windows. The project asks for no IDE login or cloud service at runtime. For a development rebuild, install the matching compiler and JDK. Set `JAVA_HOME`, put its `bin` directory on PATH, and set either `KOTLIN_HOME` to the compiler directory containing `bin` and `lib/kotlin-stdlib-js.klib` or `IDEA_HOME` to the IDE installation. Start in the repository root.
 
 ```sh
 npm ci
@@ -82,7 +86,7 @@ The command builds a JVM judge, runs it, compiles the game engine for JavaScript
 | Handoff and storage | 3,000 successive simulated turns, including practice and abandoned runs, and a separate 10,000-entry board test |
 | Replay history | Historical top-eight comparisons after a leader falls out of the top 18, including ties and repeated reloads across 420 entries |
 | Web build | Content hash over ten offline assets, CSS and HTML references, and the worker cache list |
-| Single-file edition | Embedded assets, license notices and syntax verified. See Desktop checks on version 1.2 for the tests on the playable file. |
+| Single-file edition | Embedded assets, license notices and syntax verified. See Desktop checks on version 1.2.1 for the tests on the playable file. |
 
 The seeds exercise the numeric generator, including values outside a real calendar. These are program tests. There was no live event or user study.
 

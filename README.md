@@ -1,6 +1,6 @@
 # Skyclasp
 
-[Play in English](https://eazyhood.github.io/skyclasp/) · [Jugar en español](https://eazyhood.github.io/skyclasp/?lang=es) · [Booth kit](https://github.com/EazyHood/skyclasp/releases/download/v1.2.0/skyclasp-booth.zip) · [How the game was built](AI_SHOWCASE.md)
+[Play in English](https://eazyhood.github.io/skyclasp/) · [Jugar en español](https://eazyhood.github.io/skyclasp/?lang=es) · [Booth kit](https://github.com/EazyHood/skyclasp/releases/download/v1.2.1/skyclasp-booth.zip) · [How the game was built](AI_SHOWCASE.md)
 
 An alpine air race for an esports booth. One button per pilot. Read the jet’s speed, tap as the gold diamond crosses the ring, and let every red X go by. When the clouds roll in, estimate the crossing from the last stretch of visible flight.
 

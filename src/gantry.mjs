@@ -124,7 +124,7 @@ export function landmarks(m,scene) {
   t.block(m.ice,[.19,-.728,.16],[.55,.081,.06],.011);
   for(let i=0;i<4;i++)t.block(m.deep,[-1.682,.434*Math.cos(i*TAU/4),.434*Math.sin(i*TAU/4)],[.54,.657,.064],.031,[i*TAU/4,0,-.32]);
   const ship=t.finish('Marshals',scene,{cast:false,receive:false});
-  return (time,span,depth,aspect,scale)=>{
+  return (time,span,depth,aspect,scale,closeup=false)=>{
     if(aspect!==previous){
       previous=aspect;
       gantries.forEach(({g,j,s},i)=>{
@@ -138,7 +138,13 @@ export function landmarks(m,scene) {
       });
       for(const batch of batches){batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere()}
     }
-    ship.position.set((.129+Math.sin(time*.00005)*.202)*span*5,span*5*.68/aspect,-depth*4);
+    // Give the wingtip a clear silhouette in the close-up. Keep the
+    // original path in every race and leave narrow menus uncluttered.
+    const drift=Math.sin(time*.00005);
+    ship.visible=!closeup||aspect>=1.44;
+    const x=closeup ? .429+.037*drift : .129+.202*drift;
+    const y=closeup ? .738 : .68;
+    ship.position.set(x*span*5,span*5*y/aspect,-depth*4);
     ship.scale.setScalar(1.17*scale);ship.rotation.y=-.44;
   }
 }

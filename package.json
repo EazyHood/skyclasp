@@ -1,6 +1,6 @@
 {
   "name": "skyclasp",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Alpine air racing for one or two pilots at a live event",
   "license": "MIT",
