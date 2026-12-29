@@ -2,7 +2,7 @@
 
 ## One screen, no installation
 
-Open **skyclasp.html** in the extracted 1.1 kit. Choose **Solo** or **1 v 1**. The [duel guide](DUEL.md) covers controls and decisions. Use the moon button or **N** at the start to change circuits in the same tab. On a machine with no usable hardware context, the default display falls back to night. The start button for the original public game is **Start race**.
+Open **skyclasp.html** in the extracted 1.2 kit. Choose **Solo** or **1 v 1**. The [duel guide](DUEL.md) covers controls and decisions. Use the moon button or **N** at the start to change circuits in the same tab. On a machine with no usable hardware context, the default display falls back to night. Use the A and L keys to check both sides before admitting a pair.
 
 ## Offline station with optional second screen
 
@@ -12,7 +12,7 @@ Open **skyclasp.html** in the extracted 1.1 kit. Choose **Solo** or **1 v 1**. T
 4. Put the game window in front, keep both windows visible, and check that the board follows a practice flight. Keep one game window per station. Separate computers and browser profiles have separate scores. No venue Wi-Fi or inbound firewall rule is needed.
 5. To close, exit both windows and press **Ctrl+C** in the terminal.
 
-The [original hosted game](https://eazyhood.github.io/skyclasp/) needs one successful visit before you go offline. Wait for **Ready offline**. Private windows, disk cleanup or browser policies may evict saved data. Keep the unzipped copy for an event. Hosted and local builds use different origins and therefore different standings.
+The [hosted game](https://eazyhood.github.io/skyclasp/) needs one successful visit before you go offline. Wait for **Ready offline**. Private windows, disk cleanup or browser policies may evict saved data. Keep the unzipped copy for an event. Hosted and local builds use different origins and therefore different standings.
 
 ## Controls
 
@@ -26,7 +26,8 @@ The [original hosted game](https://eazyhood.github.io/skyclasp/) needs one succe
 | Pause or resume | P or the pause control. A pause, hidden tab or long mid-flight interruption removes the run from ranking. |
 | Practice | Practice on the start screen. Slower jets, no cloud, no rank. |
 | Inspect results | Arrow keys or the chevrons on the chart |
-| See the same run | Replay. Blue triangles mark the prior leader’s taps. |
+| Inspect a finished duel | R opens the selected pass. A and L jump to recorded presses, 0 to center, Space to play or pause, Esc back to the result. |
+| See the same solo run | Replay. Blue triangles mark the prior leader’s taps. |
 | Hand off | Next pilot or Space. The results close after 16.9 s of inactivity. An abandoned pause closes after 30 s. |
 | Sound, fullscreen, language | M, F, EN / ES. Fullscreen also depends on browser support. |
 
@@ -44,7 +45,7 @@ In solo, the first press per pass counts. A center hit within ±16 ms earns 1,00
 
 ## Una sola pantalla
 
-Extrae el kit 1.1 y abre **skyclasp.html**. Elige **ES** para jugar en español. El modo individual se llama **Solo**. Para dos personas selecciona **1 v 1** y pulsa A a la izquierda y L a la derecha. También puedes usar dos toques independientes. La [guía de duelos](DUEL.md) explica el resultado. La luna o **N** cambian el circuito en la misma pestaña. Sin WebGL compatible, el juego elige la noche.
+Extrae el kit 1.2 y abre **skyclasp.html**. Elige **ES** para jugar en español. El modo individual se llama **Solo**. Para dos personas selecciona **1 v 1** y pulsa A a la izquierda y L a la derecha. También puedes usar dos toques independientes. Al terminar el duelo, pulsa **R** para ver un cruce a cámara lenta. **A** y **L** van al instante de cada toque, **0** al centro, **Espacio** reproduce o pausa y **Esc** vuelve al resultado. La [guía de duelos](DUEL.md) explica las banderas. La luna o **N** cambian el circuito en la misma pestaña. Sin WebGL compatible, el juego elige la noche.
 
 ## Puesto sin internet con segundo monitor opcional
 
@@ -55,4 +56,4 @@ Extrae el kit 1.1 y abre **skyclasp.html**. Elige **ES** para jugar en español.
 5. Si aparece **Resultados temporales**, deja la ventana abierta. Para conservar el ranking se necesita almacenamiento local disponible. El marcador guarda los 18 mejores vuelos del día y los tiempos necesarios para reconstruir los ocho puestos anteriores de cada uno. Usa otro perfil para los ensayos. Cada equipo, perfil y dirección web tiene su propia tabla.
 6. En **Cómo jugar → Vídeos**, elige el vuelo y la cámara, crea el vídeo y descárgalo antes de cambiar de día. Se requiere un navegador con codificador compatible. El archivo queda en el equipo. Para cerrar, sal de las ventanas y presiona **Ctrl+C** en la terminal.
 
-También puedes usar [la versión original publicada](https://eazyhood.github.io/skyclasp/?lang=es). Cárgala con internet y espera a que indique **Disponible sin conexión** antes de desconectar la red.
+También puedes usar [la versión web](https://eazyhood.github.io/skyclasp/?lang=es). Cárgala con internet y espera a que indique **Disponible sin conexión** antes de desconectar la red.

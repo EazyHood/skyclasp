@@ -1,37 +1,29 @@
-## Why two screens?
+## Fifty milliseconds in a cloud
 
-The person with a hand on the button gets a game. What does everyone behind them get?
+The last plane vanishes. A and L have four flags each. Both pilots press. The station gives A the win.
 
-Skyclasp turns the queue into a crowd. Put the flight deck in front of one fan and the live board where the line can see it. The next pilot races the best set of taps anyone has made on that computer today. No one has to sign in or type a name.
+What can the two people at the keyboard look at together? In **Skyclasp** they can open the last pass, lift the cloud and freeze the crossing at each pilot’s press. In the recorded game A hit the center. L pressed 50 milliseconds later, just as the plane was leaving the center line.
 
-## Read the approach
+## Run a race while the line moves
 
-Press Space or tap as the gold diamond crosses the ring. Let the three red X jets pass. A second press cannot fix an early one. In the last four passes a cloud hides the jet on its approach. You have to judge speed, anticipate the crossing and resist tapping at a decoy.
+Choose **1 v 1**. Each pilot presses their key to get ready, A on the left and L on the right. Tap when the gold diamond crosses the center of the ring. The best valid hit earns a flag unless both pilots tie. Let a red X fly past. If just one person presses on an X, the other takes the flag. The last four passes test whether you can predict the crossing from the approach.
 
-After about 30 seconds, the timing chart lets you compare each pass with the leader. The blue triangle is their tap. The gold mark is yours. Start the next turn immediately or let the game reset itself.
+A round takes about 30 seconds. At the result, use **←** and **→** to inspect all 12 passes. Open **Slow replay** with **R**. A or L jumps to that pilot’s recorded tap, **0** to the exact crossing. The replay reveals the approach without the cloud. It cannot change a score.
 
-## A lead change inside a cloud
+A booth can run the game from a single file without a network. No accounts or names. The result clears itself after 16.9 seconds of inactivity and the duel stays off the daily leaderboard.
 
-In the recorded keyboard test, both pilots caught nine diamonds and skipped all three decoys. HARRIER still trailed FALCON by 263 points going into pass 11.
+## Give the line a race of its own
 
-FALCON was 81 milliseconds late there. HARRIER hit the exact center and gained 277 points. Both got full points on the last pass. The result was **8,638 to 8,624**. A glance at pass 4 explains how HARRIER almost lost it. One early tap had cost 187 points against FALCON.
+With one player, **Solo** challenges the best flight on that computer today. Put **Live board** on a second monitor and the queue can follow the lead change. The next person inherits the new record. Staff can export a top solo run locally from either angle.
 
-These are timed test inputs on a working local board. The demonstration makes no claim about human reaction times.
+In an earlier [solo flight](https://youtu.be/XOt2RMgY39A), HARRIER trailed FALCON by 263 points. HARRIER’s center hit on pass 11 earned 277 more points than FALCON’s late press. Both scored 1,000 on the last pass. The difference at the end was just 14. Both films use timed test inputs.
 
-## How it works at a booth
+## One scoring engine
 
-IntelliJ IDEA's bundled Kotlin compiler builds one set of rules for the browser and a JVM test harness. A flight is recorded as twelve signed offsets on a dated course. That lets the second window rebuild the score, lets another pilot challenge the leader and gives staff two angles for exporting a local video.
+IntelliJ IDEA inspected the Kotlin flight engine, its JavaScript bridge and its JVM test harness. Its bundled compiler builds the rules twice. Comparing the two builds caught a required export annotation that looked safe to remove. The [workflow story](https://github.com/EazyHood/skyclasp/blob/main/AI_SHOWCASE.md) shows the actual diagnostic and the [test guide](https://github.com/EazyHood/skyclasp/blob/main/VERIFY.md) explains how to reproduce the checks.
 
-The 3D jet, gantry and moving cloud bank are drawn in WebGL. The marker and the jet follow the same path. The sound comes from synthesized air, engine and contact effects. Shape cues and timing feedback also work with sound off.
+The day circuit draws the aircraft, hoop, trail and cloud in WebGL 2. Night projects the same model into a software depth buffer so a desktop without WebGL can host a duel.
 
-The short setup is one computer, a current desktop browser and an optional second monitor. The booth ZIP runs on localhost with Node.js. The scoreboard works without venue Wi-Fi. Practice, flights with no inputs and interrupted races stay out of the rankings.
+## Credits
 
-## What had to be fixed
-
-An IDE inspection suggested removing a Kotlin annotation. The JVM tests never compile the browser bridge. The JavaScript build caught the missing opt-in at `@JsExport`. Keeping both builds in a single check caught that mistake. A later two-window test caught a different problem. A paused flight could look ranked to the audience. Both screens now announce that it is unranked. A separate check exercised 3,000 simulated turns. The two-window browser test included a full run with the local server stopped.
-
-The [workflow story](https://github.com/EazyHood/skyclasp/blob/main/AI_SHOWCASE.md) shows the inspection, the compiler diagnostic and the cross-platform checks. The [test guide](https://github.com/EazyHood/skyclasp/blob/main/VERIFY.md) includes the scoring breakdown and a two-screen walkthrough.
-
-## Tools and credits
-
-This is a new, AI-assisted project. OpenAI Codex helped develop and test the game, write the code and prepare the demonstration and documentation. OpenAI image generation supplied the static mountain background. The jet, gate, cloud shader, interface, rules and effects were created for Skyclasp. Library and font licenses are listed in the [credits](https://github.com/EazyHood/skyclasp/blob/main/CREDITS.md).
+OpenAI Codex assisted with design, implementation, testing, writing and demo production. OpenAI image generation supplied the static daylight mountain background. The aircraft, markings, night skyline, effects and interface are original to this game. See the [credits and licenses](https://github.com/EazyHood/skyclasp/blob/main/CREDITS.md).

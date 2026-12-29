@@ -1,4 +1,5 @@
 import {bound,ease,swing,pad,verdict,nameFor,rules,leadGap} from './race.mjs';
+import {flightReview} from './photo.mjs';
 import {invite,pair,playPair,resultPair,wallPair} from './split.mjs';
 import {track,approach} from './sky.mjs';
 const paper='#f3faff', gold='#ffcf35', deep='#071c33', ink='#03152c', ice='#8bdfff', pale='#cce5f6', mint='#55f4d8', red='#ff765d';
@@ -333,7 +334,7 @@ export class Ink{
       this.diamond(cx,y,scale,l.trap);
       c.restore();
       // An incoming mark on the rail tells a first-time player where to look.
-      if(f.p<-.68) {
+      if(!view.camera&&f.p<-.68) {
         const fade=ease((-f.p-.68)/.19);
         c.save();c.globalAlpha=fade;
         this.icon(l.dir>0?'next':'prev',center-l.dir*w*.433,cy+center*track(l,-.87*l.speed).y+60,41,color,3.5);c.restore();
@@ -646,7 +647,11 @@ export class Ink{
       case 'home':this.home(view);break;
       case 'pair':pair(this,view);break;
       case 'wall':if(view.broadcast?.duel)wallPair(this,view.broadcast);else this.wall(view);break;
-      case 'finish':if(view.duel)resultPair(this,view);else this.result(view);break;
+      case 'finish':
+        if(view.camera)flightReview(this,view);
+        else if(view.duel)resultPair(this,view);
+        else this.result(view);
+        break;
       case 'race':if(view.duel)playPair(this,view);else this.race(view);break;
       case 'pause':
       case 'help':this.curtain(view);break;

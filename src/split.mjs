@@ -1,5 +1,5 @@
 import {pad,bound,swing,rules} from './race.mjs';
-import {seats,READY_MS} from './duel.mjs';
+import {seats,READY_MS,tapTiming as timing} from './duel.mjs';
 
 const white='#f3faff',amber='#ffd144',blue='#80e4ff',deep='#051932',ice='#beddef',muted='#91bad6',hot='#ff9479',mint='#5affd5';
 const tone=winner=>winner===1?amber:winner===-1?blue:white;
@@ -10,15 +10,7 @@ function resultText(r,es){
   if(r.winner===0)return es?'EMPATE':'DRAW';
   return es?'GANA '+letter(r.winner):letter(r.winner)+' WINS';
 }
-function timing(row,es,short=false){
-  if(row.trap)return row.tap?(es?'Cayó en la X':'Hit the X'):(es?'Dejó pasar':'Skipped');
-  if(!row.tap)return es?'Sin toque':'No tap';
-  if(row.offset===0)return es?'Centro exacto':'Dead center';
-  const n=Math.abs(row.offset)+' ms';
-  if(short)return (row.offset<0?'−':'+')+n;
-  return n+(es?(row.offset<0?' antes':' después'):(row.offset<0?' early':' late'));
-}
-function flagLine(flag,es){
+export function flagLine(flag,es){
   return flag===0?(es?'Sin bandera':'No flag'):(es?'Bandera para ':'Flag to ')+letter(flag);
 }
 // Explain comparisons without counting a miss as a slower valid hit.
@@ -45,12 +37,22 @@ export function describeDuel(v){
   if(v.mode==='pause')return es?'Duelo en pausa. Espacio para continuar.':'Duel paused. Space to resume.';
   if(v.mode==='finish'){
     const r=v.info,row=r.rows[v.review??r.focus];
-    const end=es?'Flechas para revisar. Espacio para salir.':'Arrows to review. Space to exit.';
+    if(v.camera){
+      const c=v.camera;
+      const clock=c.playing?(es?'A un octavo de velocidad':'One eighth speed'):
+        (c.pin==='pinA'?'A. ':c.pin==='pinL'?'L. ':'')+timing({tap:true,offset:Math.round(c.at)},es);
+      return [(es?'Repetición del cruce ':'Pass replay ')+(row.i+1),
+        row.veil?(es?'Sin nube':'Cloud lifted'):'',
+        clock,'A '+timing(row.a,es),'L '+timing(row.l,es),flagLine(row.flag,es),why(row,es),
+        es?'A o L para ver cada toque. Cero para centrar. Espacio para reproducir o pausar. Escape para el resultado.':
+          'A or L to inspect a recorded tap. Zero for the crossing. Space to play or pause. Escape for the result.'].filter(Boolean).join('. ');
+    }
+    const end=es?'Flechas para revisar. R para repetir el cruce. Espacio para salir.':'Arrows to review. R for a slow replay. Space to exit.';
     return [resultText(r,es),'A '+r.left,'L '+r.right,(es?'Cruce ':'Pass ')+(row.i+1),
       'A '+timing(row.a,es),'L '+timing(row.l,es),flagLine(row.flag,es),why(row,es),end].join('. ');
   }
   if(f.phase==='intro')return es?'Duelo. A y L. Preparados.':'Duel. A and L. Get ready.';
-  const cue=f.l.trap?(es?'Espera':'Skip'):(es?'Rombo':'Diamond');
+  const cue=f.l.trap?(es?'Espera':"Don't tap"):(es?'Rombo':'Diamond');
   return [f.i+1,f.known?flagLine(f.flag,es):cue,'A '+f.tally.left,'L '+f.tally.right].join(' · ');
 }
 
@@ -144,15 +146,18 @@ function score(g,record,x,y,w,h){
 function pilotPad(g,v,i,x,y,w,h){
   const f=v.frame,ready=!!(f.locked&(1<<i)),col=colors[i],pilot=seats[i];
   const over=g.bind('pilot'+pilot,g.en('Pilot ','Piloto ')+pilot,x,y,w,h);
-  const taken=f.known&&f.flag===(i?-1:1),pressed=ready&&!f.known;
+  // A lit pad would reveal an error on the X while the other seat is still live.
+  const masked=f.l?.trap&&!f.known;
+  const taken=f.known&&f.flag===(i?-1:1),pressed=ready&&!f.known&&!masked;
   const active=taken||pressed,ink=active?deep:col;
-  g.box(x,y,w,h,active?col:over?'#10416b':'#051a34ec',0,12);
+  g.box(x,y,w,h,active?col:over&&!masked?'#10416b':'#051a34ec',0,12);
   g.box(x,y,w,5,col);
   const keyX=x+w*(i?.827:.173),descX=x+w*(i?.35:.65);
   g.txt(pilot,keyX,y+h*.465,h*.692,ink,'big','center',w*.25);
-  const label=f.known?timing({trap:f.l.trap,tap:ready,offset:i?f.tapL:f.tapA},g.es):
+  const label=f.known?(ready&&f.l.trap?g.en('Hit the X','Cayó en la X'):
+    timing({trap:f.l.trap,tap:ready,offset:i?f.tapL:f.tapA},g.es)):
     pressed?g.en('Locked','Recibido'):f.phase==='intro'?g.en('Wait','Espera'):
-    f.t>f.l.open?g.en('Closed','Cerrado'):f.l.trap?g.en('Skip','Espera'):g.en('Tap here','Toca aquí');
+    f.t>f.l.open?g.en('Closed','Cerrado'):f.l.trap?g.en("Don't tap",'Espera'):g.en('Tap here','Toca aquí');
   g.txt(label,descX,y+h*.527,g.portrait?29:26,active?deep:white,'text','center',w*.604);
   if(taken)flag(g,keyX+(i?-1:1)*w*.105,y+h*.245,deep,.67);
 }
@@ -231,7 +236,7 @@ function detail(g,r,leg,x,y,w,h){
   for(const i of [0,1]){
     const row=i?r.l:r.a,col=colors[i],y1=y+h*(i?.692:.308);
     const win=r.flag===(i?-1:1);
-    const text=timing(row,g.es,small&&!r.trap);
+    const text=timing(row,g.es,small||r.trap);
     g.txt(seats[i],x+42,y1,small?42:41,col,'big','center');
     g.txt(text,x+82,y1,small?25:22,white,'mono','left',dx-97);
     if(r.trap){
@@ -301,9 +306,12 @@ export function resultPair(g,v,wall=false){
     return;
   }
   const low=line(.839),bh=sm?90:74;
-  g.cta('pair',g.en('REMATCH','REVANCHA'),gap,low,span*(sm?.53:.39),bh);
-  const px=sm?gap+span*.567:gap+span*.436;
-  g.mini('home',g.en('Back to start','Volver al inicio'),'arrow',px,low,span*(sm?.42:.24),bh);
+  g.cta('pair',g.en('REMATCH','REVANCHA'),gap,low,span*(sm?.375:.26),bh);
+  const rx=gap+span*(sm?.397:.283);
+  g.key('photo',g.en('Review this pass in slow motion','Repetir este cruce a cámara lenta'),
+    rx,low,span*(sm?.345:.245),bh,'again',sm?g.en('Replay','Repetir'):g.en('Slow replay  ·  R','Cámara lenta  ·  R'));
+  const px=gap+span*(sm?.764:.563);
+  g.mini('home',sm?g.en('Exit','Salir'):g.en('Back to start','Volver al inicio'),'arrow',px,low,span*(sm?.236:.21),bh);
   const msg=g.en('Reset in ','Reinicio en ')+Math.ceil((v.left??16900)/1000)+' s';
   if(!sm)g.txt(msg,w-gap,low+bh/2,19,ice,'mono','right',span*.24);
   else g.txt(msg,mid,line(.969),21,ice,'mono','center',span);

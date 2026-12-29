@@ -1,15 +1,48 @@
 # Checking Skyclasp
 
-## Version 1.1 in one window
+## Version 1.2 in one window
 
 Open the extracted `skyclasp.html` in a desktop browser. A checkout also includes the static site and [local server](START-HERE.md). Use **N** to try the night circuit without WebGL if the day view is active.
 
 1. Select **1 v 1**. Press A twice. The right seat should still be waiting. Press L to arm the countdown. Touching the two halves on a multitouch device works too.
 2. Tap both keys at nearly the same time. On a later pass, deliberately press A early. The marker should stay up for L. Leave the X alone. Try a single-sided X press and verify the opposite flag.
-3. Finish, inspect both offsets using the arrows, choose **Rematch**, then **Esc**. Confirm the solo board did not change. A result resets in 16.9 seconds, a lobby or paused match in 30.
+3. Finish, inspect both offsets using the arrows and press **R**. Jump to a tap using A or L. The time has to agree with the result screen. A missing tap has no jump target. Press **0** to find the crossing. Use the arrows to change passes. Press **Esc**, choose **Rematch**, then **Esc**. Confirm the solo board did not change. A result resets in 16.9 seconds, a lobby or paused match in 30.
 4. Start solo and complete an uninterrupted flight with at least one press. Only that flight should appear in the replay desk. Saved flights require local storage. For a second monitor, run the local server on the same computer and open **Live board**.
 
-### Local measurements
+### Inspecting a finish
+
+The finish camera is a reconstruction from the just-completed match. The game reruns neither pilot’s inputs when a viewer scrubs. The flight path and offsets are taken from the completed round. Clouds and the post-hit bank are removed for the comparison. The spectator still sees the verdict.
+
+Run `node --test test/finish.test.mjs` to exercise timing, permissions by game state, keyboard actions at the controller boundary, the two-language status text and score stability. The sweep covers 32 seeds × 8 pairs of input patterns × 12 passes. On every gate it compares the time and track of each available pin, checks both tapes for changes and rebuilds the result from the board message. The test uses synthetic timings.
+
+### Replay the recorded 5–4 finish
+
+The film uses timed test inputs. The course date is 27 December 2026. The pilots arm a first duel, return to the menu and arm another. The second seed is 31620. Each pair below is **A / L**, in milliseconds after center. A dash means the pilot let the jet go by.
+
+| Pass | 1 | 2 | 3 | 4 (X) | 5 | 6 | 7 (X) | 8 | 9 (X) | 10 | 11 | 12 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Taps | 0 / 0 | 40 / 0 | 0 / 40 | – / – | 0 / 48 | 55 / 0 | 0 / – | 0 / 30 | – / 0 | 0 / 0 | 50 / 0 | 0 / 50 |
+| Flags | 0–0 | 0–1 | 1–1 | 1–1 | 2–1 | 2–2 | 2–3 | 3–3 | 4–3 | 4–3 | 4–4 | 5–4 |
+
+In pass 7, A presses on the X and gives L the flag. On pass 12, both hit a diamond. The finish selects the lead change. **R** opens the flight, **A** locates the center hit and **L** shows the late one. The verdict stays intact. Run the [test](test/finish.test.mjs) from the project root with Node.js 24 and dependencies installed.
+
+```sh
+node --test --test-name-pattern="recorded 5" test/finish.test.mjs
+```
+
+### Desktop checks on version 1.2
+
+The offline build has SHA-256 `49b1d40a19dced6cfd884549933d61b6af3731b3e90eea815a0f42bc55fe8a0e`. These checks used a desktop browser in a clean test profile.
+
+- In Chrome 159, a web session cached ten resources, stopped the local server and switched the browser offline. The service worker handled the reload. A full duel, both pins, an untouched key on a decoy, idle reset and a fresh pair were checked in that session.
+- A separate 390 × 844 portrait run used touch emulation in Spanish with reduced motion. Replay opened still at center. At 1863 × 810 the left and right labels were checked at −687 ms on pass 12 and −866 ms on pass 5. The pointer stayed on the jet. A keyboard event with printed L at physical P selected L.
+- The same 5–4 input sequence was checked at 1424 × 801 with the daylight renderer in Chrome using software WebGL 2. The browser reported unavailable parallel shader compilation and GPU readback stalls during capture. This checks the visible result and handoff. Measure accelerated frame timing on the actual station.
+- A separate review of 1,426 combinations of viewport, language and game state checked for text that did not fit, overlapping controls and undersized touch targets.
+- In a separate 1280 × 720 run with WebGL disabled and no clock substitution, the round lasted 29.55 seconds. The in-game meter observed 1,640 draw intervals. Median 16.6 ms, p95 17.7 ms, p99 18.0 ms. No interval over 100 ms. The sampled peak of private memory for the isolated Chrome process tree was 269.43 MiB.
+
+These are local measurements and controlled inputs. The draw meter cannot measure physical display refresh or key latency. Check the actual keyboard or touchscreen and displays before opening a booth.
+
+### Prior checks on 1.1
 
 The 1.1 checks used scripted inputs in isolated desktop Chromium on Windows. No public data or preloaded winners are required.
 
@@ -31,7 +64,7 @@ Use a recent desktop browser with WebGL 2. Open the [flight deck](https://eazyho
 
 ## Reproduce the engine checks
 
-The full suite runs 48 automated tests. The original build used Node.js 24.16.0, npm 11.13.0, Microsoft OpenJDK 21.0.11, IntelliJ IDEA 2026.3.2 (IU-263.9005.84) and the bundled Kotlin 2.4.10 compiler on Windows. The project asks for no IDE login or cloud service at runtime. For a development rebuild, install the matching compiler and JDK. Set `JAVA_HOME`, put its `bin` directory on PATH, and set either `KOTLIN_HOME` to the compiler directory containing `bin` and `lib/kotlin-stdlib-js.klib` or `IDEA_HOME` to the IDE installation. Start in the repository root.
+The full suite runs 64 automated tests. The original build used Node.js 24.16.0, npm 11.13.0, Microsoft OpenJDK 21.0.11, IntelliJ IDEA 2026.3.2 (IU-263.9005.84) and the bundled Kotlin 2.4.10 compiler on Windows. The project asks for no IDE login or cloud service at runtime. For a development rebuild, install the matching compiler and JDK. Set `JAVA_HOME`, put its `bin` directory on PATH, and set either `KOTLIN_HOME` to the compiler directory containing `bin` and `lib/kotlin-stdlib-js.klib` or `IDEA_HOME` to the IDE installation. Start in the repository root.
 
 ```sh
 npm ci
@@ -49,7 +82,7 @@ The command builds a JVM judge, runs it, compiles the game engine for JavaScript
 | Handoff and storage | 3,000 successive simulated turns, including practice and abandoned runs, and a separate 10,000-entry board test |
 | Replay history | Historical top-eight comparisons after a leader falls out of the top 18, including ties and repeated reloads across 420 entries |
 | Web build | Content hash over ten offline assets, CSS and HTML references, and the worker cache list |
-| Single-file edition | Embedded assets, license notices and syntax verified. The playable file also passed the 1.1 one-page checks described above. |
+| Single-file edition | Embedded assets, license notices and syntax verified. See Desktop checks on version 1.2 for the tests on the playable file. |
 
 The seeds exercise the numeric generator, including values outside a real calendar. These are program tests. There was no live event or user study.
 

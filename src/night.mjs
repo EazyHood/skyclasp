@@ -1,7 +1,7 @@
 import {noise,TAU} from './forge.mjs';
 import {bound,ease} from './race.mjs';
 import {track} from './sky.mjs';
-import {forgePoses} from './project.mjs';
+import {forgePoses,drawPose} from './project.mjs';
 
 function sprite(w,h,draw){
   const el=document.createElement('canvas');el.width=w;el.height=h;
@@ -214,7 +214,7 @@ function launch(c,shape,x,y,units,dir,slope,pose,bank,t,hidden,trap){
     bloom(c,back,yy,s*3.5,trap?'#ff8959fa':'#7beaffd9');
   }
   c.scale(dir,1);
-  c.drawImage(shape,-k*.5,-py*units*.5,k,py*units);
+  drawPose(c,shape,k,py*units);
   c.restore();
 }
 const surfaceUnit=480/300/71;

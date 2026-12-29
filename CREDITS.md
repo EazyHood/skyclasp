@@ -6,7 +6,11 @@ Skyclasp is an original game by EazyHood, developed with OpenAI Codex. The proje
 
 In the original daylight view the aircraft, engine internals, markings, ring, masts, animated approach, trail, scoring display and audience graphics are built in code for this game. OpenAI image generation provided the alpine sky and mountain backdrop in `assets/kestrel-basin.png`. The renderer samples this still for reflections. The cloud that occludes a pass is a separate volume rendered in a shader. The in-game sounds come from generated noise, oscillators and filters synchronized to flight events. There is no recorded song, sampled sound pack or third-party game footage.
 
-The 1.1 night circuit uses a custom depth buffer to project the same K-09 geometry. Its skyline, gate and mist are drawn entirely in code. The duel and night renderer were also developed and tested with OpenAI Codex. The new screenshots are generated from controlled game sessions in Chromium.
+The night circuit uses a custom depth buffer to project the same K-09 geometry. Its skyline, gate and mist are drawn entirely in code. The duel and night renderer were also developed and tested with OpenAI Codex. The new screenshots are generated from controlled game sessions in Chromium.
+
+Version 1.2 adds a post-race camera. It reuses the same approach geometry and the saved milliseconds of the just-finished duel. Codex assisted with the implementation, timing checks, demonstration and editing. The camera lifts the cloud and omits the bank after a hit. This analytical view is identified separately from live play.
+
+The new film shows a continuous two-pilot test and a separate view of the audience screen. The audience view plays the exact messages from that match through the game’s board. The solo segment comes from the earlier HARRIER run. The sound uses the game’s own aircraft, gate and button effects. The title shot shows the original K-09. The film was made with controlled timing. There is no implied attendance at a real venue.
 
 The public screenshots and demonstration use the working browser game and timed keyboard tests. Callsigns are assigned by the program. They do not represent named people. Every replay comes from game inputs.
 

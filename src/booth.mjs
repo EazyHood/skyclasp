@@ -1,6 +1,7 @@
 import {clock,daily,Wall,matchesPlace,leadGap,course,snapshot,replay,moment,report,nameFor,restoreWall,bound,WALL_KEY} from './race.mjs';
 
-import {Duel,readPair,pairSeed,EVENT_LAG,READY_MS} from './duel.mjs';
+import {finishCamera,operateCamera,advanceCamera} from './finish.mjs';
+import {Duel,tapTiming,readPair,pairSeed,EVENT_LAG,READY_MS} from './duel.mjs';
 
 export const CHANNEL='skyclasp-live-v1', PING='skyclasp:signal:1';
 export const RESET_MS=16900;
@@ -33,7 +34,7 @@ export class Booth {
     this.hall=hall;
     this.wall=new Wall(store);
     this.state={...readSettings(store),mode:hall?'wall':'home',board:this.wall.data,
-      duel:null,ready:0,entry:'',temporary:this.wall.temporary,hot:'',eligible:false,
+      camera:null,duel:null,ready:0,entry:'',temporary:this.wall.temporary,hot:'',eligible:false,
       full:false,offline:false,toast:'',ambient:0,inMode:0,
       quiet:false,playback:false,practice:false,frame:null,broadcast:null};
     this.entered=0;this.lastTap=-1000;this.lastSwitch=0;
@@ -43,7 +44,7 @@ export class Booth {
   }
   home(now,day=daily()){
     this.minTap=now;
-    Object.assign(this.state,{duel:null,ready:0,plan:null,rival:null,rivalId:null,rivalName:'',review:null,frame:null,receipt:null,info:null,
+    Object.assign(this.state,{camera:null,duel:null,ready:0,plan:null,rival:null,rivalId:null,rivalName:'',review:null,frame:null,receipt:null,info:null,
       entry:'',eligible:false,playback:false,practice:false,board:this.wall.refresh(day),toast:'',broadcast:null});
     this.transition('home',now);
   }
@@ -143,13 +144,40 @@ export class Booth {
     v.frame=moment(v.plan,0);
     this.transition('race',now);
   }
+  inspect(now,id){
+    const v=this.state;
+    if(v.mode!=='finish'||!v.duel||!Number.isFinite(now))return false;
+    if(now>=this.timeout){this.home(now);return false}
+    if(id==='photo'&&!v.camera){
+      v.camera=finishCamera(v,now);
+      if(!v.camera)return false;
+    }else if(id==='verdict'&&v.camera){
+      v.camera=null;
+    }else if(!operateCamera(v.camera,id,now))return false;
+    v.hot='';this.timeout=now+RESET_MS;
+    return true;
+  }
   review(now,delta){
     const v=this.state;
-    if(v.mode!=='finish')return;
+    if(v.mode!=='finish'||!Number.isFinite(now)||![-1,1].includes(delta))return;
+    if(now>=this.timeout){this.home(now);return}
     v.review=((v.review??(v.duel?v.info.focus:v.info.swingRow.i))+delta+12)%12;
+    if(v.camera)v.camera=finishCamera(v,now);
     this.timeout=now+RESET_MS;
   }
+  // A spectator can request the state even when the pilot page is
+  // hidden and its animation clock is not producing frames.
+  expire(now){
+    const mode=this.state.mode;
+    if(mode==='finish'&&now>=this.timeout||
+        mode==='pause'&&now-this.stopped>=away||
+        mode==='pair'&&now-this.entered>=READY_MS||
+        mode==='help'&&now-this.entered>47000){
+      this.home(now);
+    }
+  }
   step(now){
+    this.expire(now);
     const v=this.state;
     v.inMode=Math.max(0,now-this.entered);
     v.ambient=now;
@@ -158,19 +186,13 @@ export class Booth {
       v.frame=this.nowPlaying(elapsed);
       if(v.frame.phase==='finish')this.finish(now);
     } else if(v.mode==='finish'){
-      v.left=Math.max(0,this.timeout-now);
-      if(v.left===0)this.home(now);
-    } else if(v.mode==='pause'&&now-this.stopped>=away){
-      this.home(now);
-    } else if(v.mode==='pair'&&now-this.entered>=READY_MS){
-      this.home(now);
-    } else if(v.mode==='help'&&now-this.entered>47000){
-      this.home(now);
+      advanceCamera(v.camera,now);
     }
     if(v.mode==='finish')v.left=Math.max(0,this.timeout-now);
     return v;
   }
   parcel(now,sent=Date.now()){
+    this.expire(now);
     const v=this.state;
     const live=v.plan&&['race','finish','pause'].includes(v.mode);
     return {v:1,sent,day:v.board.day,wall:{day:v.board.day,seq:v.board.seq,rows:v.board.rows},temporary:v.temporary,mode:v.mode,
@@ -232,7 +254,9 @@ export function wallStatus(s){
     const label=b.mode==='pause'?(es?'Pausa':'Paused'):b.info?(es?'Final':'Finished'):(es?'Duelo':'Duel');
     const result=b.info?(r.winner===null?(es?'Sin duelo':'No contest'):r.winner===0?(es?'Empate':'Draw'):(es?'Gana ':'Winner ')+(r.winner===1?'A':'L')):'';
     const selected=b.info?(es?'Cruce ':'Pass ')+((b.review??r.focus)+1):'';
-    return [label,'A '+r.left,'L '+r.right,result,selected].filter(Boolean).join(' · ');
+    const row=b.info?.rows[b.review??r.focus];
+    const times=row?'A '+tapTiming(row.a,es)+', L '+tapTiming(row.l,es):'';
+    return [label,'A '+r.left,'L '+r.right,result,times,selected].filter(Boolean).join(' · ');
   }
   const phase=b.mode==='pause'?(es?'Pausa':'Paused'):b.playback?(es?'Repetición':'Replay'):
     b.practice?(es?'Práctica':'Practice'):b.eligible===false?(es?'Sin puesto':'Unranked'):

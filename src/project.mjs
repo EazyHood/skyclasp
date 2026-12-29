@@ -52,6 +52,36 @@ export class Surface {
     }
   }
 }
+// Keep the same projection origin when discarding transparent rows and
+// columns. The remaining 2×2 samples per output pixel keep the leading
+// edges and the small engine markings clear on a frozen approach.
+export function poseBounds(surface){
+  const {width:w,height:h,rgba}=surface;
+  let l=w,r=-1,t=h,b=-1;
+  for(let y=0;y<h;y++){
+    let first=0,last=w-1;
+    const a=y*w*4+3;
+    while(first<w&&!rgba[a+4*first])first++;
+    if(first===w)continue;
+    while(last>first&&!rgba[a+4*last])last--;
+    if(first<l)l=first;
+    if(last>r)r=last;
+    if(y<t)t=y;
+    b=y;
+  }
+  if(r<l||b<t)throw Error('Empty airframe projection');
+  const left=Math.max(0,Math.floor(l/2)*2-10);
+  const top=Math.max(0,Math.floor(t/2)*2-10);
+  const right=Math.min(w,Math.ceil((r+1)/2)*2+10);
+  const bottom=Math.min(h,Math.ceil((b+1)/2)*2+10);
+  return {left,top,width:right-left,height:bottom-top};
+}
+export function drawPose(ctx,tile,width,height){
+  const {left,top,fullWidth,fullHeight}=tile.projection;
+  const x=width/fullWidth,y=height/fullHeight;
+  ctx.drawImage(tile,(left-fullWidth*.5)*x,(top-fullHeight*.5)*y,tile.width*x,tile.height*y);
+}
+
 function paint(target,piece,vertices,scale,focal,cx,cy){
   const obj=piece.obj,geometry=obj.geometry,indices=geometry.index.array;
   const m=obj.matrixWorld.elements;
@@ -110,36 +140,43 @@ export async function forgePoses(){
   let surface=new Surface(1672,1216);
   const sheet0=sheet(surface.width,surface.height);
   const c=sheet0.getContext('2d');
-  function pose(pitch,yaw,roll,focal,scale,w,h,cx=.5,cy=.5){
+  function pose(pitch,yaw,roll,focal,scale,w,h,cx=.5,cy=.5,trim=false){
     plane.root.rotation.set(pitch,yaw,roll,'YXZ');
     plane.root.updateMatrixWorld(true);
     surface.reset();
     for(const p of pieces)paint(surface,p,pool,scale,focal,cx,cy);
     const sw=surface.width,sh=surface.height;
     c.putImageData(new ImageData(surface.rgba,sw,sh),0,0);
-    const layer=sheet(w,h),out=layer.getContext('2d');
+    const area=trim?poseBounds(surface):{left:0,top:0,width:sw,height:sh};
+    const layer=sheet(trim?area.width/2:w,trim?area.height/2:h),out=layer.getContext('2d');
     out.imageSmoothingQuality='high';
-    out.drawImage(sheet0,0,0,sw,sh,0,0,w,h);
+    out.drawImage(sheet0,area.left,area.top,area.width,area.height,0,0,layer.width,layer.height);
+    if(trim)layer.projection={left:area.left/2,top:area.top/2,fullWidth:w,fullHeight:h};
     return layer;
   }
   const show=pose(-.568,-2.54,-.137,10.4,204,1155,840,.403,.553);
-  surface=new Surface(480,544);
-  sheet0.width=480;sheet0.height=544;
-  // The two directions have their own lighting, occlusion and markings.
-  // Rotating the model keeps the number readable from either side.
+  // Only the straight approach, decoy and first hint of bank need to
+  // hold up to a freeze frame. Reuse each depth buffer for both sides.
   const poses={left:[],right:[]},decoy={};
   const count=22;
-  for(const side of ['left','right']){
-    const dir=side==='right'?1:-1;
-    for(let i=0;i<=count;i++){
-      plane.match(i===count);
-      const bank=i===count?.461:.461+1.701*(i/(count-1));
-      const tile=pose(dir*bank,dir===1?-.146:-Math.PI+.146,0,16,71,255,289);
-      if(i===count)decoy[side]=tile;
-      else poses[side].push(tile);
-      if(i%6===0)await new Promise(resolve=>setTimeout(resolve,0));
+  async function bankRange(m,indices){
+    const w=m*15,h=m*17,scale=w/240*71;
+    surface=new Surface(w*2,h*2);
+    sheet0.width=w*2;sheet0.height=h*2;
+    for(const side of ['left','right']){
+      const dir=side==='right'?1:-1;
+      for(const i of indices){
+        plane.match(i===count);
+        const bank=i===count?.461:.461+1.701*(i/(count-1));
+        const tile=pose(dir*bank,dir===1?-.146:-Math.PI+.146,0,16,scale,w,h,.5,.5,true);
+        if(i===count)decoy[side]=tile;
+        else poses[side][i]=tile;
+        if(m===32||i%6===0)await new Promise(resolve=>setTimeout(resolve,0));
+      }
     }
   }
+  await bankRange(32,[0,1,count]);
+  await bankRange(20,Array.from({length:count-2},(_,i)=>i+2));
   sheet0.width=sheet0.height=1;
   return {show,poses,decoy,triangles};
 }

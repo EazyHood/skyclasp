@@ -1,4 +1,5 @@
 import {frameLoop, checkDisplay, RasterBudget, drawableSize} from './pacing.mjs';
+import {cameraScene,reviewKey} from './finish.mjs';
 import {display,replaceWorld} from './view.mjs';
 import {Booth,storage,joinWall,writeSettings,eventTime,wallStatus} from './booth.mjs';
 import {seatForKey,seatForX} from './duel.mjs';
@@ -72,7 +73,11 @@ async function init(){
   const resized=()=>{sizeDue=true;request()};
   window.addEventListener('resize',resized);
   document.addEventListener('fullscreenchange',()=>{s.full=!!document.fullscreenElement;resized()});
-  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{s.quiet=e.matches;request()});
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{
+    s.quiet=e.matches;
+    if(s.quiet&&s.camera?.playing)game.inspect(performance.now(),'pinZero');
+    request();
+  });
   function speak(text){
     if(text===spoken)return;
     spoken=text;
@@ -128,6 +133,9 @@ async function init(){
       game.start(now,id==='practice');stats?.reset();
     }else if(id==='pause'){if(!game.interrupted(now))game.pause(now)}
     else if(id==='resume'||id==='unpause'){game.resume(now);lockout=now}
+    else if(['photo','roll','verdict','pinA','pinL','pinZero'].includes(id)){
+      if(!game.inspect(now,id)){request();return}
+    }
     else if(id==='again')game.watch(now);
     else if(id==='help')game.transition('help',now);
     else if(id==='prev'||id==='next')game.review(now,id==='prev'?-1:1);
@@ -192,6 +200,10 @@ async function init(){
     }
     if(['Space','Enter','Escape','KeyP','KeyM','KeyF','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
     if(e.repeat||e.isComposing)return;
+    if(s.mode==='finish'&&s.duel){
+      const command=reviewKey(e,!!s.camera);
+      if(command){e.preventDefault();issue(command);return}
+    }
     if(e.code==='KeyN'&&s.mode==='home'&&s.canCycle)issue('light');
     else if(e.code==='KeyF')issue('full');
     else if(e.code==='KeyM')issue('audio');
@@ -225,6 +237,8 @@ async function init(){
       el.setAttribute('aria-label',b.label);
       place(el,b);
       if(seatButton(b.id))el.setAttribute('aria-keyshortcuts',b.id.at(-1));
+      const shortcut={photo:'R',roll:'R Space',pinA:'A',pinL:'L',pinZero:'0',verdict:'Escape',prev:'ArrowLeft',next:'ArrowRight'}[b.id];
+      if(shortcut)el.setAttribute('aria-keyshortcuts',shortcut);
       el.addEventListener('click',e=>{
         if(signature!==current||s.mode!==signature.split('-')[0])return;
         if(seatButton(b.id)){
@@ -312,18 +326,18 @@ async function init(){
     if(s.mode==='race'&&s.frame?.phase==='run'&&!s.playback)stats?.sample(time,sky?.stats(),viaTimer);
     // Never thin out input or the race for gameplay performance. Reduce the
     // load only for noninteractive static panels and the idle podium.
-    const full=s.mode==='race'||(hall&&s.broadcast?.mode==='race');
+    const full=s.mode==='race'||s.camera?.playing||(hall&&s.broadcast?.mode==='race');
     nextTick=time+(full?0:hall?93:s.quiet||s.mode==='pause'||s.mode==='help'?140:28);
     dirty=false;
     sky?.tune(raster.sample(s,time,viaTimer));
-    sky?.render(s);
+    sky?.render(s.camera?cameraScene(s.camera,s.quiet):s);
     const buttons=ink.draw(s);syncButtons(buttons);
     if(!hall)air.update(s.frame,s.mode==='race');
     announce();
     recording?.frame(time,s);
   };
   $('ready').hidden=true;
-  frameLoop(draw,()=>s.mode==='race'||(hall&&s.broadcast?.mode==='race')||recording?.active);
+  frameLoop(draw,()=>s.mode==='race'||s.camera?.playing||(hall&&s.broadcast?.mode==='race')||recording?.active);
 }
 
 class Meter{

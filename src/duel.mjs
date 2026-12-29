@@ -6,6 +6,20 @@ import {clock,course,ease,moment,replay,report,snapshot} from './race.mjs';
 export const EVENT_LAG=310;
 export const READY_MS=30000;
 export const seats=['A','L'];
+// One description for the desk and the audience, including the signed
+// offset on a red X. A withheld input never turns into a time of zero.
+export function tapTiming(row,es,short=false){
+  if(!row.tap){
+    if(row.trap)return es?'Dejó pasar':'Skipped';
+    return es?'Sin toque':'No tap';
+  }
+  const n=Math.abs(row.offset)+' ms';
+  if(short&&(row.trap||row.offset!==0))return (row.offset<0?'−':row.offset>0?'+':'')+n;
+  const when=row.offset===0?(es?'Centro exacto':'Dead center'):
+    n+(es?(row.offset<0?' antes':' después'):(row.offset<0?' early':' late'));
+  return row.trap?(es?'Cayó en la X, ':'Hit the X, ')+when:when;
+}
+
 export function seatForKey(e){
   if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.repeat)return null;
   // The printed letter wins even on layouts where e.code is a different key.
@@ -75,7 +89,7 @@ export class Duel {
     const tally=this.flags(known?i+1:i);
     const best=known?Math.max(a.f.points(i,x),l.f.points(i,y)):0;
     // Do not let an early tap remove a cloud or bend the jet for the other
-    // pilot. Only neutral key feedback is immediate. The gate is shared.
+    // pilot. Feedback on a decoy waits for the sealed result.
     const hidden=jet.veil&&!known?ease((base.p+.43)/.12)*(1-ease((base.p-.065)/.07)):0;
     return {...base,hidden,known,age:t-decision,decision,
       locked:(hasA?1:0)+(hasL?2:0),pressed:false,offset:empty,

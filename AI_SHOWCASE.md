@@ -1,27 +1,23 @@
-# The warning a race could not afford to lose
+# When deleting one annotation broke the browser build
 
 **Skyclasp · Best AI-Powered Workflow Story**
 
-[Play the game](https://eazyhood.github.io/skyclasp/) · [Inspect the shared rules](flight/Flight.kt) · [Run the checks](VERIFY.md)
+[Play](https://eazyhood.github.io/skyclasp/) · [Kotlin source](flight/Flight.kt) · [Reproduce the checks](VERIFY.md)
 
-A pilot presses a key near the center of the ring. A spectator sees the lead change. Later, someone exports the race as a film. All three views have to agree, even when the computer was busy drawing a cloud at the instant of the press.
+HARRIER entered the eleventh pass 263 points behind FALCON. HARRIER hit the center. FALCON was 81 milliseconds late. That swing of 277 points let HARRIER win by 14.
 
-Consider a test flight on the local board. HARRIER entered pass 11 trailing FALCON by 263 points. HARRIER hit 0 milliseconds. FALCON had pressed 81 milliseconds late. That made a 277-point difference, just enough to take the lead. Both earned 1,000 on the last pass. Without a reproducible trace that 14-point win is just a number.
+The player, the crowd and anyone watching the exported recording should see the same 14-point win. How do you check all three?
 
-![HARRIER and FALCON on the same pass](story/result.jpg)
+![Comparing both inputs after the solo race](story/result.jpg)
 
-## One rulebook, two targets
+## One course, two compilers
 
-OpenAI Codex helped turn the game design into Kotlin, a browser renderer and a test harness. IntelliJ IDEA 2026.3.2 was the JetBrains tool in this workflow. Its bundled Kotlin compiler builds [the course and scoring model](flight/Flight.kt) for both JVM and JavaScript. The browser runs the compiled model directly. A recording stores a day and twelve signed offsets. The wall and the film each reconstruct the race independently.
+OpenAI Codex helped implement the flight rules in Kotlin and build a second way to exercise them. The [JVM judge](test/Judge.kt) emits input times, accepted taps, course details and scores. The [browser test](test/core.test.mjs) feeds the same inputs to Kotlin compiled for JavaScript. It checks each decision. An ignored second press can hide behind a correct final total.
 
-The useful place to aim AI was the seam between those targets. Instead of writing the expected score into each browser test, Codex helped build [a small JVM judge](test/Judge.kt) that emits input times, course details, accepted taps and scores. The [browser-engine test](test/core.test.mjs) feeds those input times to the JavaScript build. It checks the intermediate decisions too. An ignored second press can hide behind a correct total.
+IntelliJ IDEA 2026.3.2 supplied the Kotlin compiler for both builds. After formatting, the IDE inspector ran with the [Flight inspection profile](.idea/inspectionProfiles/Flight.xml). It suggested two cleanups.
 
-## What the IDE caught
-
-The IDEA formatter processed all three Kotlin files. Running the IDEA inspector with the [Flight profile](.idea/inspectionProfiles/Flight.xml) exposed two different kinds of cleanup.
-
-- **Remove a property.** The `Course` constructor needs its arguments while building the twelve legs. It does not need to keep them as fields. Making them plain parameters resolved the `CanBeParameter` inspection.
-- **Keep an annotation.** In the JVM-oriented module, IDEA considered the file-level opt-in in [Bridge.kt](flight/Bridge.kt) redundant. The JVM checks still passed after the removal because they compile only `Flight.kt` and `Judge.kt`. The JavaScript compiler also builds the bridge. With warnings promoted to errors it stopped at `@JsExport`.
+- In `Course`, constructor values were used only to build the twelve legs. Changing the properties to plain parameters worked.
+- IDEA also marked a file-level opt-in in [Bridge.kt](flight/Bridge.kt) as unnecessary. Removing it left the JVM checks green. The JavaScript build failed.
 
 ```text
 error: warnings found and -Werror specified
@@ -37,8 +33,20 @@ Two excerpts from the inspection XML, with project-relative filenames, show the 
 <problem_class id="UnnecessaryOptInAnnotation" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Unnecessary '@OptIn' annotation</problem_class>
 ```
 
-The annotation is back. The exporter needs it. Another inspection flagged symbols called from JavaScript. Checking the actual callers uncovered a separate problem. The briefing had a handwritten penalty even though Kotlin already exposed it. The briefing now [reads the rule from Kotlin](src/race.mjs), with a regression test covering 240 course variations.
+The JVM job compiles only `Flight.kt` and `Judge.kt`. JavaScript also compiles the bridge. Its `@JsExport` declaration needs the annotation. The fix was to restore the opt-in and keep both builds in the verification command. The same review caught a hand-written penalty in the briefing. It now reads [the Kotlin value](src/race.mjs).
 
-## What can be checked
+## A result behind a cloud
 
-Run `npm run verify` with the toolchain in [Verification](VERIFY.md). The JVM run exercises four input patterns across 12,000 numeric seeds. The two builds agree on 512 generated cases. The test suite also checks handoff, replay and audience scores. These are automated checks. The recorded flight is a timed input test, and there is no estimate here of hours saved or players trained.
+In a two-player test, A and L were tied after eleven passes. A hit the exact center on pass 12. L pressed 50 milliseconds later. Both pilots had seen a cloud.
+
+![The crossing with L stopped 50 milliseconds late](story/crossing.jpg)
+
+Codex helped implement a [finish camera](src/finish.mjs) that reads the two signed times without accepting another press. The camera lifts the cloud on a copy of the approach. It omits the bank after a successful hit so either keypress can be compared against the same path. The [tests](test/finish.test.mjs) check both tapes across 3,072 gates and reconstruct the 5–4 match in the film.
+
+## The extra screen that revived an old result
+
+A review with Codex found a missed case. Hide the game after a match. Wait 16.95 seconds. Ask for a new spectator screen. With animation suspended, the old result went straight to the new screen. A 31-second pause had the same problem.
+
+The [desk](src/booth.mjs) now checks for inactivity before answering an audience request. A test makes the request without ticking a single frame. The answer is the home screen, ready for the next two pilots.
+
+Run `npm run verify` with the [toolchain](VERIFY.md). The two builds agreed on all 512 generated fixtures. The scores and timings here come from controlled tests.
